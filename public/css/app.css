@@ -744,6 +744,57 @@ h1, h2, h3, .brand {
     margin-bottom: 4px;
 }
 
+/* Notifications */
+.notif-bell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--plum);
+    color: var(--plum);
+    text-decoration: none;
+    box-shadow: 2px 2px 0 var(--plum);
+}
+
+.notif-bell:hover {
+    background: var(--pink-soft);
+}
+
+.notif-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--pink);
+    border: 2px solid var(--plum);
+    color: var(--plum);
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notif-item {
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 2px solid var(--border);
+    background: #fffdfd;
+}
+
+.notif-item.is-unread {
+    border-color: var(--plum);
+    background: var(--yellow-soft);
+    box-shadow: var(--sticker-shadow);
+}
+
 /* Empty State */
 .empty-state {
     background: linear-gradient(180deg, var(--surface) 0%, var(--yellow-soft) 100%);
