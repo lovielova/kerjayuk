@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\WebApplicationController;
+use App\Http\Controllers\WebApplicationInteractionController;
 use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\WebCompanyController;
 use App\Http\Controllers\WebJobController;
@@ -36,6 +37,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/jobs/{id}/bookmark', [WebPelamarDashboardController::class, 'toggleBookmark'])->name('jobs.bookmark');
     Route::get('/pelamar/dashboard', [WebPelamarDashboardController::class, 'dashboard'])->name('pelamar.dashboard');
     Route::get('/my-applications', [WebApplicationController::class, 'myApplications'])->name('applications.my');
+    Route::get('/applications/{id}', [WebApplicationInteractionController::class, 'show'])->name('applications.show');
+    Route::post('/applications/{id}/messages', [WebApplicationInteractionController::class, 'storeMessage'])->name('applications.messages.store');
+    Route::post('/applications/{id}/followup-response', [WebApplicationInteractionController::class, 'respondFollowup'])->name('applications.followup.respond');
     Route::get('/applications/{id}/cv', [WebApplicationController::class, 'downloadCv'])->name('applications.cv');
 
     Route::prefix('company')->name('company.')->group(function () {
@@ -51,6 +55,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/jobs/{id}/applications', [WebCompanyController::class, 'jobApplications'])->name('jobs.applications');
 
         Route::patch('/applications/{id}/status', [WebCompanyController::class, 'updateApplicationStatus'])->name('applications.status');
+        Route::put('/applications/{id}/followup', [WebApplicationInteractionController::class, 'saveFollowup'])->name('applications.followup');
     });
 });
 
