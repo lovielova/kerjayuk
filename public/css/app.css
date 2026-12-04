@@ -667,6 +667,49 @@ h1, h2, h3, .brand {
     border: 1.5px solid var(--border);
 }
 
+.checklist-stack {
+    display: grid;
+    gap: 10px;
+}
+
+.checklist-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: #fffdfd;
+}
+
+.checklist-badge-lulus {
+    background: var(--green-soft);
+    color: var(--green-dark);
+}
+
+.checklist-badge-peringatan {
+    background: var(--yellow-soft);
+    color: #7c3d00;
+}
+
+.checklist-badge-gagal {
+    background: var(--rose-soft);
+    color: var(--rose-dark);
+}
+
+.doc-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    background: var(--surface-soft);
+}
+
 .stats-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }

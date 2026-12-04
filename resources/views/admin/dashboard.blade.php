@@ -63,7 +63,10 @@
                                     PIC: {{ $company->user?->name }} ({{ $company->user?->email }})
                                 </div>
                             </div>
-                            <span class="badge badge-pending">Pending</span>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <a href="{{ route('admin.companies.show', $company->id) }}" class="btn btn-outline btn-sm">Tinjau Detail</a>
+                                <span class="badge badge-pending">Pending</span>
+                            </div>
                         </div>
 
                         <div class="table-actions">
