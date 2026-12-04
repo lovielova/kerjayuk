@@ -4,16 +4,24 @@
 
 @section('content')
     <section class="hero">
+        <div class="hero-sparkles" aria-hidden="true">
+            <svg class="sparkle sparkle-1" width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l2.4 6.2L21 10.6l-6.6 2.4L12 19.6l-2.4-6.6L3 10.6l6.6-2.4L12 2z"/>
+            </svg>
+            <svg class="sparkle sparkle-2" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l2.4 6.2L21 10.6l-6.6 2.4L12 19.6l-2.4-6.6L3 10.6l6.6-2.4L12 2z"/>
+            </svg>
+        </div>
         <div class="hero-content">
-            <span class="hero-badge">Fresh untuk Mahasiswa &amp; Fresh Graduate</span>
-            <h1 class="hero-title">Cari magang &amp; kerja paruh waktu yang pas sama jadwal kuliahmu.</h1>
+            <span class="hero-badge">&#10022; Fresh untuk Mahasiswa &amp; Fresh Graduate</span>
+            <h1 class="hero-title">Cari magang &amp; kerja paruh waktu yang pas sama jadwal kuliahmu!</h1>
             <p class="hero-subtitle">
-                Bangun pengalaman kerja nyata sejak dini bareng tim yang suportif, lokasi fleksibel, dan peluang karier yang relevan.
+                Bangun portofolio dan pengalaman kerja nyata bareng tim yang suportif, jam fleksibel, dan proses lamaran yang simpel.
             </p>
             <div class="hero-highlights">
-                <span class="highlight-chip chip-pink">Magang Terarah</span>
-                <span class="highlight-chip chip-yellow">Paruh Waktu Fleksibel</span>
-                <span class="highlight-chip chip-green">Ramah Mahasiswa</span>
+                <span class="highlight-chip chip-green">&#9733; Magang Terarah</span>
+                <span class="highlight-chip chip-yellow">&#10022; Paruh Waktu Fleksibel</span>
+                <span class="highlight-chip chip-pink">&#9829; Ramah Mahasiswa</span>
             </div>
         </div>
     </section>
@@ -59,20 +67,23 @@
     </section>
 
     <div class="results-bar">
-        <h2 class="section-heading">Lowongan Terbaru</h2>
-        <span class="results-count">{{ $jobs->count() }} lowongan tersedia</span>
+        <h2 class="section-heading">&#10022; Lowongan Terbaru</h2>
+        <span class="results-count">{{ $jobs->count() }} lowongan ditemukan</span>
     </div>
 
     @if ($jobs->isEmpty())
         <div class="empty-state">
             <div class="empty-icon" aria-hidden="true">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <path d="m21 21-4.3-4.3"></path>
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.5-3.5"></path>
+                    <path d="M9.5 10h.01"></path>
+                    <path d="M12.5 10h.01"></path>
+                    <path d="M9.5 13a2.2 2.2 0 0 0 3 0"></path>
                 </svg>
             </div>
-            <h3>Belum ketemu lowongan yang cocok nih</h3>
-            <p>Coba ubah kata kunci, pilih lokasi lain, atau reset filter untuk melihat semua peluang yang masih buka.</p>
+            <h3>Ups, belum ketemu lowongan yang pas nih!</h3>
+            <p>Coba ganti kata kunci, pilih kota lain, atau reset filter untuk melihat semua peluang seru yang tersedia.</p>
             <a href="{{ route('jobs.index') }}" class="btn btn-primary">Lihat Semua Lowongan</a>
         </div>
     @else

@@ -6,31 +6,73 @@
     <title>@yield('title', 'KerjaYuk - Portal Magang & Kerja Paruh Waktu')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
     <header class="site-header">
         <div class="container navbar">
             <a class="brand" href="{{ route('jobs.index') }}">
-                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-sticker" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"/>
+                    </svg>
+                </span>
                 <span>KerjaYuk</span>
             </a>
 
             <nav class="nav-links" aria-label="Navigasi utama">
-                <a class="nav-link" href="{{ route('jobs.index') }}">Jelajahi Lowongan</a>
-                <span class="nav-pill">Untuk Mahasiswa</span>
+                <a class="nav-link" href="{{ route('jobs.index') }}">Lowongan</a>
+
+                @auth
+                    @if (auth()->user()->role === 'pelamar')
+                        @if (\Illuminate\Support\Facades\Route::has('applications.my'))
+                            <a class="nav-link" href="{{ route('applications.my') }}">Lamaran Saya</a>
+                        @endif
+                    @elseif (auth()->user()->role === 'perusahaan')
+                        @if (\Illuminate\Support\Facades\Route::has('company.dashboard'))
+                            <a class="nav-link" href="{{ route('company.dashboard') }}">Dashboard Perusahaan</a>
+                        @endif
+                    @endif
+
+                    <span class="nav-user-pill">
+                        {{ auth()->user()->name }}
+                        <span class="role-chip">{{ auth()->user()->role === 'perusahaan' ? 'Perusahaan' : 'Pelamar' }}</span>
+                    </span>
+
+                    <form method="POST" action="{{ route('logout') }}" class="inline-form">
+                        @csrf
+                        <button type="submit" class="btn btn-secondary btn-sm">Keluar</button>
+                    </form>
+                @else
+                    <a class="nav-link" href="{{ route('login') }}">Masuk</a>
+                    <a class="btn btn-primary btn-sm" href="{{ route('register') }}">Daftar</a>
+                @endauth
             </nav>
         </div>
     </header>
 
     <main class="container page-main">
+        @if (session('status'))
+            <div class="alert alert-success" role="status">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="alert alert-error" role="alert">
+                {{ session('error') }}
+            </div>
+        @endif
+
         @yield('content')
     </main>
 
     <footer class="site-footer">
         <div class="container footer-inner">
-            <p class="footer-brand">KerjaYuk</p>
+            <p class="footer-brand">
+                <span aria-hidden="true">&#10022;</span> KerjaYuk
+            </p>
             <p class="footer-copy">&copy; {{ date('Y') }} KerjaYuk &middot; Portal magang &amp; kerja paruh waktu untuk mahasiswa Indonesia.</p>
         </div>
     </footer>
