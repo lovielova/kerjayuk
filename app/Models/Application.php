@@ -37,6 +37,7 @@ class Application extends Model
         'job_id',
         'user_id',
         'path_cv',
+        'pesan',
         'status',
     ];
 
@@ -46,6 +47,16 @@ class Application extends Model
     public function canTransitionTo(string $nextStatus): bool
     {
         return in_array($nextStatus, self::ALLOWED_TRANSITIONS[$this->status] ?? [], true);
+    }
+
+    /**
+     * Return valid next statuses from the current status.
+     *
+     * @return list<string>
+     */
+    public function validNextStatuses(): array
+    {
+        return self::ALLOWED_TRANSITIONS[$this->status] ?? [];
     }
 
     /**
