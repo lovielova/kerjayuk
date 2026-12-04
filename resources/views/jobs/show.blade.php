@@ -23,10 +23,18 @@
                     <p class="detail-company">{{ $job->company?->nama ?? 'Perusahaan' }}</p>
                 </div>
 
-                @if ($job->status === 'buka')
-                    <a href="#cara-lamar" class="btn btn-primary btn-apply">Lamar Sekarang</a>
-                @else
-                    <span class="btn btn-disabled" aria-disabled="true">Lowongan Ditutup</span>
+                @if ($job->isClosed())
+                    <button type="button" class="btn btn-disabled btn-apply" disabled>Lowongan Tutup</button>
+                @elseif (auth()->check() && auth()->user()->role === 'pelamar' && $existingApplication)
+                    <a href="{{ route('applications.my') }}" class="btn btn-green btn-apply">Sudah Dilamar</a>
+                @elseif (auth()->check() && auth()->user()->role === 'pelamar')
+                    <a
+                        href="#form-lamar"
+                        class="btn btn-primary btn-apply"
+                        onclick="var d=document.getElementById('form-lamar'); if(d){ d.open = true; }"
+                    >Lamar Sekarang</a>
+                @elseif (! auth()->check())
+                    <a href="{{ route('login') }}" class="btn btn-primary btn-apply">Masuk untuk Melamar</a>
                 @endif
             </div>
 
@@ -64,25 +72,71 @@
         </article>
 
         <aside class="detail-sidebar">
-            <section id="cara-lamar" class="card apply-card">
-                <span class="apply-pill">{{ $job->status === 'buka' ? 'Siap Melamar?' : 'Pendaftaran Selesai' }}</span>
-                <h2>Cara Melamar</h2>
+            <section class="card apply-card">
+                <span class="apply-pill">{{ $job->isClosed() ? 'Pendaftaran Tutup' : 'Siap Melamar?' }}</span>
+                <h2>Lamaran Kerja</h2>
 
-                @if ($job->status === 'buka')
-                    <p class="apply-text">
-                        Kirim lamaran terbaikmu sebelum <strong>{{ $job->deadline->format('d M Y H:i') }}</strong>. Pastikan CV kamu rapi dan ringkas!
-                    </p>
-                    <ul class="apply-steps">
-                        <li>Siapkan CV dalam format <strong>PDF</strong> (maksimal <strong>2 MB</strong>).</li>
-                        <li>Masuk sebagai akun <strong>pelamar</strong> untuk mendapatkan token API.</li>
-                        <li>Kirim CV ke endpoint <code>POST /api/jobs/{{ $job->id }}/apply</code>.</li>
-                    </ul>
-                    <a href="#cara-lamar" class="btn btn-primary btn-block">Lamar Posisi Ini</a>
-                @else
+                @if ($job->isClosed())
                     <p class="apply-text">
                         Lowongan ini sudah melewati batas waktu pendaftaran atau ditutup oleh perusahaan. Yuk cek lowongan aktif lainnya!
                     </p>
-                    <a href="{{ route('jobs.index') }}" class="btn btn-secondary btn-block">Cari Lowongan Lain</a>
+                    <button type="button" class="btn btn-disabled btn-block" disabled>Tombol Lamar Nonaktif (Tutup)</button>
+                @elseif (! auth()->check())
+                    <p class="apply-text">
+                        Masuk atau daftar sebagai <strong>pelamar</strong> untuk mengunggah CV PDF (maksimal 2 MB) dan mengirim lamaranmu.
+                    </p>
+                    <div class="stack-form">
+                        <a href="{{ route('login') }}" class="btn btn-primary btn-block">Masuk sebagai Pelamar</a>
+                        <a href="{{ route('register') }}" class="btn btn-secondary btn-block">Daftar Akun Baru</a>
+                    </div>
+                @elseif (auth()->user()->role !== 'pelamar')
+                    <p class="apply-text">
+                        Kamu sedang masuk sebagai akun <strong>perusahaan</strong>. Hanya akun pelamar yang dapat mengirim lamaran.
+                    </p>
+                @elseif ($existingApplication)
+                    <p class="apply-text">
+                        Kamu sudah melamar posisi ini dengan status saat ini:
+                        <span class="badge badge-{{ strtolower($existingApplication->status) }}">{{ $existingApplication->status }}</span>
+                    </p>
+                    <a href="{{ route('applications.my') }}" class="btn btn-green btn-block">Lihat di Lamaran Saya</a>
+                @else
+                    <p class="apply-text">
+                        Kirim CV terbaikmu sebelum <strong>{{ $job->deadline->format('d M Y H:i') }}</strong>. Format wajib <strong>PDF</strong> maksimal <strong>2 MB</strong>.
+                    </p>
+
+                    @if ($errors->any())
+                        <div class="alert alert-error" role="alert">
+                            <ul class="error-list">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <details id="form-lamar" class="apply-details" @if ($errors->any()) open @endif>
+                        <summary class="btn btn-primary btn-block">Buka Form Lamaran</summary>
+
+                        <form method="POST" action="{{ route('jobs.apply', $job->id) }}" enctype="multipart/form-data" class="stack-form apply-form-inner">
+                            @csrf
+
+                            <div class="field">
+                                <label for="cv">Unggah CV (PDF, maks 2 MB)</label>
+                                <input id="cv" type="file" name="cv" accept=".pdf,application/pdf" required>
+                            </div>
+
+                            <div class="field">
+                                <label for="pesan">Pesan untuk Perusahaan (opsional)</label>
+                                <textarea
+                                    id="pesan"
+                                    name="pesan"
+                                    placeholder="Ceritakan singkat motivasi atau pengalaman relevanmu..."
+                                >{{ old('pesan') }}</textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-green btn-block">Kirim Lamaran</button>
+                        </form>
+                    </details>
                 @endif
             </section>
         </aside>

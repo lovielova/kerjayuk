@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Application;
 use App\Models\Job;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -29,12 +30,20 @@ class WebJobController extends Controller
     /**
      * Display a single job posting detail page.
      */
-    public function show(int|string $id): View
+    public function show(Request $request, int|string $id): View
     {
         $job = Job::with('company')->findOrFail($id);
 
+        $existingApplication = null;
+        if ($request->user() && $request->user()->role === 'pelamar') {
+            $existingApplication = Application::where('job_id', $job->id)
+                ->where('user_id', $request->user()->id)
+                ->first();
+        }
+
         return view('jobs.show', [
             'job' => $job,
+            'existingApplication' => $existingApplication,
         ]);
     }
 }

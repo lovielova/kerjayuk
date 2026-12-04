@@ -2,10 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\Application;
 use App\Models\Company;
 use App\Models\Job;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 
 class DatabaseSeeder extends Seeder
 {
@@ -32,7 +34,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        User::firstOrCreate(
+        $pelamarUser = User::firstOrCreate(
             ['email' => 'pelamar@example.com'],
             [
                 'name' => 'Budi Mahasiswa',
@@ -79,8 +81,9 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
+        $seededJobs = [];
         foreach ($sampleJobs as $jobData) {
-            Job::updateOrCreate(
+            $seededJobs[] = Job::updateOrCreate(
                 [
                     'company_id' => $company->id,
                     'judul' => $jobData['judul'],
@@ -91,6 +94,25 @@ class DatabaseSeeder extends Seeder
                     'tipe' => $jobData['tipe'],
                     'deadline' => $jobData['deadline'],
                     'status' => 'buka',
+                ]
+            );
+        }
+
+        if (isset($seededJobs[0])) {
+            $sampleCvPath = 'cv/sample-budi.pdf';
+            if (! Storage::disk('local')->exists($sampleCvPath)) {
+                Storage::disk('local')->put($sampleCvPath, "%PDF-1.4\n% Sample CV KerjaYuk\n");
+            }
+
+            Application::firstOrCreate(
+                [
+                    'job_id' => $seededJobs[0]->id,
+                    'user_id' => $pelamarUser->id,
+                ],
+                [
+                    'path_cv' => $sampleCvPath,
+                    'pesan' => 'Halo tim HR, saya mahasiswa semester 6 yang siap belajar backend Laravel.',
+                    'status' => Application::STATUS_DIKIRIM,
                 ]
             );
         }

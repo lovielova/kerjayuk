@@ -865,6 +865,20 @@ h1, h2, h3, .brand {
     word-break: break-all;
 }
 
+.apply-details summary {
+    list-style: none;
+}
+
+.apply-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.apply-form-inner {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 2px dashed var(--border);
+}
+
 /* Dashboard & Tables */
 .dashboard-header {
     display: flex;

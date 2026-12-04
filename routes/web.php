@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\WebApplicationController;
 use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\WebJobController;
 use Illuminate\Support\Facades\DB;
@@ -15,9 +16,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [WebAuthController::class, 'register']);
 });
 
-Route::post('/logout', [WebAuthController::class, 'logout'])
-    ->middleware('auth')
-    ->name('logout');
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [WebAuthController::class, 'logout'])->name('logout');
+    Route::post('/jobs/{id}/apply', [WebApplicationController::class, 'apply'])->name('jobs.apply');
+    Route::get('/my-applications', [WebApplicationController::class, 'myApplications'])->name('applications.my');
+    Route::get('/applications/{id}/cv', [WebApplicationController::class, 'downloadCv'])->name('applications.cv');
+});
 
 Route::get('/health', function () {
     try {
