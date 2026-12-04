@@ -68,11 +68,23 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [WebAdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/verifications', [WebAdminController::class, 'verifications'])->name('verifications');
+        Route::get('/companies', [WebAdminController::class, 'companies'])->name('companies.index');
+        Route::get('/companies/export', [WebAdminController::class, 'exportCompaniesCsv'])->name('companies.export');
         Route::get('/companies/{id}', [WebAdminController::class, 'showCompany'])->name('companies.show');
         Route::post('/companies/{id}/verify', [WebAdminController::class, 'verifyCompany'])->name('companies.verify');
         Route::put('/companies/{id}/internal-notes', [WebAdminController::class, 'updateCompanyInternalNotes'])->name('companies.internalNotes');
+        Route::get('/users', [WebAdminController::class, 'users'])->name('users.index');
+        Route::get('/users/export', [WebAdminController::class, 'exportUsersCsv'])->name('users.export');
+        Route::get('/users/{id}', [WebAdminController::class, 'showUser'])->name('users.show');
         Route::patch('/users/{id}/toggle-active', [WebAdminController::class, 'toggleUserActive'])->name('users.toggleActive');
+        Route::get('/jobs', [WebAdminController::class, 'jobs'])->name('jobs.index');
         Route::patch('/jobs/{id}/moderate', [WebAdminController::class, 'moderateJob'])->name('jobs.moderate');
+        Route::get('/reports', [WebAdminController::class, 'reports'])->name('reports.index');
+        Route::get('/logs', [WebAdminController::class, 'logs'])->name('logs.index');
+        Route::get('/settings', [WebAdminController::class, 'editSettings'])->name('settings.edit');
+        Route::put('/settings/profile', [WebAdminController::class, 'updateSettingsProfile'])->name('settings.profile');
+        Route::put('/settings/password', [WebAdminController::class, 'updateSettingsPassword'])->name('settings.password');
     });
 });
 

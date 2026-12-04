@@ -10,10 +10,13 @@ use App\Models\Job;
 use App\Models\User;
 use App\Notifications\KerjaYukNotification;
 use App\Services\CompanyVerificationChecklistService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WebAdminController extends Controller
 {
@@ -21,6 +24,7 @@ class WebAdminController extends Controller
         private readonly CompanyVerificationChecklistService $checklistService,
     ) {
     }
+
     private function requireAdmin(Request $request): User
     {
         $user = $request->user();
@@ -35,54 +39,171 @@ class WebAdminController extends Controller
     {
         $this->requireAdmin($request);
 
-        $userSearch = trim((string) $request->query('user_q', ''));
-        $jobSearch = trim((string) $request->query('job_q', ''));
-
-        $pendingCompanies = Company::with('user')
-            ->where('verification_status', Company::VERIFICATION_PENDING)
-            ->latest('id')
+        $pendingQueue = Company::with('user')
+            ->whereIn('verification_status', [Company::VERIFICATION_PENDING, Company::VERIFICATION_REVISION])
+            ->oldest('created_at')
+            ->take(5)
             ->get();
 
-        $allCompanies = Company::with('user')->latest('id')->get();
+        $logs = AdminActivityLog::with('admin')->latest('id')->take(10)->get();
 
-        $users = User::query()
-            ->when($userSearch !== '', function ($query) use ($userSearch) {
-                $query->where(function ($sub) use ($userSearch) {
-                    $sub->where('name', 'like', '%'.$userSearch.'%')
-                        ->orWhere('email', 'like', '%'.$userSearch.'%')
-                        ->orWhere('role', 'like', '%'.$userSearch.'%');
-                });
-            })
-            ->latest('id')
-            ->get();
-
-        $jobs = Job::with('company.user')
-            ->when($jobSearch !== '', function ($query) use ($jobSearch) {
-                $query->where(function ($sub) use ($jobSearch) {
-                    $sub->where('judul', 'like', '%'.$jobSearch.'%')
-                        ->orWhere('lokasi', 'like', '%'.$jobSearch.'%');
-                });
-            })
-            ->latest('id')
-            ->get();
-
-        $logs = AdminActivityLog::with('admin')->latest('id')->take(25)->get();
+        $dailyUsers = $this->buildDailySeries(User::class, 14);
+        $dailyApplications = $this->buildDailySeries(Application::class, 14);
 
         return view('admin.dashboard', [
             'stats' => [
                 'pelamar' => User::where('role', 'pelamar')->count(),
                 'perusahaan' => Company::count(),
+                'verified_companies' => Company::where('verification_status', Company::VERIFICATION_VERIFIED)->count(),
                 'lowongan' => Job::count(),
                 'lamaran' => Application::count(),
-                'pending' => $pendingCompanies->count(),
+                'pending' => Company::where('verification_status', Company::VERIFICATION_PENDING)->count(),
+                'revision' => Company::where('verification_status', Company::VERIFICATION_REVISION)->count(),
             ],
-            'pendingCompanies' => $pendingCompanies,
-            'allCompanies' => $allCompanies,
-            'users' => $users,
-            'jobs' => $jobs,
+            'pendingQueue' => $pendingQueue,
             'logs' => $logs,
-            'userSearch' => $userSearch,
-            'jobSearch' => $jobSearch,
+            'dailyUsers' => $dailyUsers,
+            'dailyApplications' => $dailyApplications,
+        ]);
+    }
+
+    public function verifications(Request $request): View
+    {
+        $this->requireAdmin($request);
+
+        $status = (string) $request->query('status', Company::VERIFICATION_PENDING);
+        $allowedStatuses = ['all', Company::VERIFICATION_PENDING, Company::VERIFICATION_REVISION, Company::VERIFICATION_VERIFIED, Company::VERIFICATION_REJECTED];
+        if (! in_array($status, $allowedStatuses, true)) {
+            $status = Company::VERIFICATION_PENDING;
+        }
+
+        $q = trim((string) $request->query('q', ''));
+
+        $counts = [
+            'all' => Company::count(),
+            Company::VERIFICATION_PENDING => Company::where('verification_status', Company::VERIFICATION_PENDING)->count(),
+            Company::VERIFICATION_REVISION => Company::where('verification_status', Company::VERIFICATION_REVISION)->count(),
+            Company::VERIFICATION_VERIFIED => Company::where('verification_status', Company::VERIFICATION_VERIFIED)->count(),
+            Company::VERIFICATION_REJECTED => Company::where('verification_status', Company::VERIFICATION_REJECTED)->count(),
+        ];
+
+        $query = Company::with(['user', 'latestDocument'])
+            ->when($status !== 'all', fn ($builder) => $builder->where('verification_status', $status))
+            ->when($q !== '', function ($builder) use ($q) {
+                $builder->where(function ($sub) use ($q) {
+                    $sub->where('nama', 'like', '%'.$q.'%')
+                        ->orWhere('nib', 'like', '%'.$q.'%')
+                        ->orWhere('lokasi', 'like', '%'.$q.'%')
+                        ->orWhereHas('user', fn ($uq) => $uq->where('email', 'like', '%'.$q.'%'));
+                });
+            });
+
+        if (in_array($status, [Company::VERIFICATION_PENDING, Company::VERIFICATION_REVISION], true)) {
+            $query->oldest('created_at');
+        } else {
+            $query->latest('id');
+        }
+
+        $companies = $query->paginate(10)->withQueryString();
+
+        return view('admin.verifications', [
+            'companies' => $companies,
+            'status' => $status,
+            'counts' => $counts,
+            'search' => $q,
+        ]);
+    }
+
+    public function companies(Request $request): View
+    {
+        $this->requireAdmin($request);
+
+        $q = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', '');
+
+        $companies = Company::with('user')
+            ->withCount('jobs')
+            ->when($status !== '' && in_array($status, [
+                Company::VERIFICATION_PENDING,
+                Company::VERIFICATION_REVISION,
+                Company::VERIFICATION_VERIFIED,
+                Company::VERIFICATION_REJECTED,
+            ], true), fn ($builder) => $builder->where('verification_status', $status))
+            ->when($q !== '', function ($builder) use ($q) {
+                $builder->where(function ($sub) use ($q) {
+                    $sub->where('nama', 'like', '%'.$q.'%')
+                        ->orWhere('nib', 'like', '%'.$q.'%')
+                        ->orWhere('lokasi', 'like', '%'.$q.'%')
+                        ->orWhere('industri', 'like', '%'.$q.'%')
+                        ->orWhereHas('user', fn ($uq) => $uq->where('email', 'like', '%'.$q.'%'));
+                });
+            })
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('admin.companies', [
+            'companies' => $companies,
+            'search' => $q,
+            'status' => $status,
+        ]);
+    }
+
+    public function exportCompaniesCsv(Request $request): StreamedResponse
+    {
+        $admin = $this->requireAdmin($request);
+
+        AdminActivityLog::record(
+            $admin,
+            'export_companies_csv',
+            Company::class,
+            null,
+            'Mengunduh ekspor CSV daftar perusahaan.'
+        );
+
+        $filename = 'kerjayuk-perusahaan-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'ID',
+                'Nama Perusahaan',
+                'NIB',
+                'Industri',
+                'Lokasi',
+                'Website',
+                'Nama PIC',
+                'Email PIC',
+                'Status Verifikasi',
+                'Jumlah Lowongan',
+                'Tanggal Daftar',
+            ]);
+
+            Company::with('user')
+                ->withCount('jobs')
+                ->orderBy('id')
+                ->chunk(200, function ($rows) use ($handle) {
+                    foreach ($rows as $company) {
+                        fputcsv($handle, [
+                            $company->id,
+                            $this->csvSafe($company->nama),
+                            $this->csvSafe((string) $company->nib),
+                            $this->csvSafe((string) $company->industri),
+                            $this->csvSafe((string) $company->lokasi),
+                            $this->csvSafe((string) $company->website),
+                            $this->csvSafe((string) ($company->pic_nama ?: $company->user?->name)),
+                            $this->csvSafe((string) $company->user?->email),
+                            $company->verification_status,
+                            $company->jobs_count,
+                            $company->created_at?->format('Y-m-d H:i:s'),
+                        ]);
+                    }
+                });
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }
 
@@ -221,6 +342,96 @@ class WebAdminController extends Controller
         return back()->with('status', 'Status verifikasi perusahaan berhasil diperbarui.');
     }
 
+    public function users(Request $request): View
+    {
+        $this->requireAdmin($request);
+
+        $q = trim((string) $request->query('q', ''));
+        $role = (string) $request->query('role', '');
+        $active = (string) $request->query('active', '');
+
+        $users = User::with('company')
+            ->when($q !== '', function ($builder) use ($q) {
+                $builder->where(function ($sub) use ($q) {
+                    $sub->where('name', 'like', '%'.$q.'%')
+                        ->orWhere('email', 'like', '%'.$q.'%');
+                });
+            })
+            ->when($role !== '' && in_array($role, ['pelamar', 'perusahaan', 'admin'], true), fn ($b) => $b->where('role', $role))
+            ->when($active !== '' && in_array($active, ['1', '0'], true), fn ($b) => $b->where('is_active', $active === '1'))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.users', [
+            'users' => $users,
+            'search' => $q,
+            'role' => $role,
+            'active' => $active,
+        ]);
+    }
+
+    public function exportUsersCsv(Request $request): StreamedResponse
+    {
+        $admin = $this->requireAdmin($request);
+
+        AdminActivityLog::record(
+            $admin,
+            'export_users_csv',
+            User::class,
+            null,
+            'Mengunduh ekspor CSV daftar pengguna.'
+        );
+
+        $filename = 'kerjayuk-pengguna-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'ID',
+                'Nama',
+                'Email',
+                'Role',
+                'Status Aktif',
+                'Kota/Kampus/Perusahaan',
+                'Tanggal Daftar',
+            ]);
+
+            User::with('company')->orderBy('id')->chunk(200, function ($rows) use ($handle) {
+                foreach ($rows as $user) {
+                    $affiliation = $user->role === 'perusahaan'
+                        ? ($user->company?->nama ?? '-')
+                        : ($user->kampus ?: ($user->kota ?: '-'));
+
+                    fputcsv($handle, [
+                        $user->id,
+                        $this->csvSafe($user->name),
+                        $this->csvSafe($user->email),
+                        $user->role,
+                        $user->is_active ? 'Aktif' : 'Nonaktif',
+                        $this->csvSafe((string) $affiliation),
+                        $user->created_at?->format('Y-m-d H:i:s'),
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    public function showUser(Request $request, int|string $id): View
+    {
+        $this->requireAdmin($request);
+        $targetUser = User::with(['company', 'applications.job'])->findOrFail($id);
+
+        return view('admin.user-show', [
+            'targetUser' => $targetUser,
+        ]);
+    }
+
     public function toggleUserActive(Request $request, int|string $id): RedirectResponse
     {
         $admin = $this->requireAdmin($request);
@@ -230,6 +441,10 @@ class WebAdminController extends Controller
             return back()->with('error', 'Admin tidak dapat menonaktifkan akun sendiri.');
         }
 
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
         $nextActive = ! $targetUser->is_active;
         $targetUser->update(['is_active' => $nextActive]);
 
@@ -237,38 +452,82 @@ class WebAdminController extends Controller
             $targetUser->tokens()->delete();
         }
 
+        $reason = trim((string) ($validated['reason'] ?? ''));
+        $detail = ($nextActive ? 'Mengaktifkan' : 'Menonaktifkan')." akun {$targetUser->email}".($reason !== '' ? " ({$reason})" : '');
+
         AdminActivityLog::record(
             $admin,
             $nextActive ? 'activate_user' : 'deactivate_user',
             User::class,
             $targetUser->id,
-            ($nextActive ? 'Mengaktifkan' : 'Menonaktifkan')." akun {$targetUser->email}"
+            $detail
         );
 
+        $targetUser->notify(new KerjaYukNotification(
+            title: $nextActive ? 'Akun Diaktifkan Kembali' : 'Akun Dinonaktifkan',
+            message: $nextActive
+                ? 'Akun KerjaYuk kamu telah diaktifkan kembali oleh admin.'
+                : 'Akun KerjaYuk kamu dinonaktifkan oleh admin.'.($reason !== '' ? " Alasan: {$reason}" : ''),
+            url: '/',
+            category: 'system',
+        ));
+
         return back()->with('status', 'Status aktif pengguna diperbarui.');
+    }
+
+    public function jobs(Request $request): View
+    {
+        $this->requireAdmin($request);
+
+        $q = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', '');
+        $visibility = (string) $request->query('visibility', '');
+
+        $jobs = Job::with('company.user')
+            ->withCount('applications')
+            ->when($q !== '', function ($builder) use ($q) {
+                $builder->where(function ($sub) use ($q) {
+                    $sub->where('judul', 'like', '%'.$q.'%')
+                        ->orWhere('lokasi', 'like', '%'.$q.'%')
+                        ->orWhereHas('company', fn ($cq) => $cq->where('nama', 'like', '%'.$q.'%'));
+                });
+            })
+            ->when($status !== '' && in_array($status, ['buka', 'tutup'], true), fn ($b) => $b->where('status', $status))
+            ->when($visibility === 'hidden', fn ($b) => $b->where('is_hidden', true))
+            ->when($visibility === 'visible', fn ($b) => $b->where('is_hidden', false))
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('admin.jobs', [
+            'jobs' => $jobs,
+            'search' => $q,
+            'status' => $status,
+            'visibility' => $visibility,
+        ]);
     }
 
     public function moderateJob(Request $request, int|string $id): RedirectResponse
     {
         $admin = $this->requireAdmin($request);
-        $job = Job::with('company')->findOrFail($id);
+        $job = Job::with('company.user')->findOrFail($id);
 
         $validated = $request->validate([
             'action' => ['required', 'in:hide,unhide,force_close'],
             'moderation_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $reason = $validated['moderation_reason'] ?? null;
+        $reason = trim((string) ($validated['moderation_reason'] ?? ''));
 
         if ($validated['action'] === 'hide') {
-            $job->update(['is_hidden' => true, 'moderation_reason' => $reason]);
-            $detail = "Menyembunyikan lowongan '{$job->judul}'".($reason ? " ({$reason})" : '');
+            $job->update(['is_hidden' => true, 'moderation_reason' => $reason !== '' ? $reason : null]);
+            $detail = "Menyembunyikan lowongan '{$job->judul}'".($reason !== '' ? " ({$reason})" : '');
         } elseif ($validated['action'] === 'unhide') {
             $job->update(['is_hidden' => false, 'moderation_reason' => null]);
-            $detail = "Menampilkan kembali lowongan '{$job->judul}'";
+            $detail = "Menampilkan kembali lowongan '{$job->judul}'".($reason !== '' ? " ({$reason})" : '');
         } else {
-            $job->update(['status' => 'tutup', 'moderation_reason' => $reason]);
-            $detail = "Menutup paksa lowongan '{$job->judul}'".($reason ? " ({$reason})" : '');
+            $job->update(['status' => 'tutup', 'moderation_reason' => $reason !== '' ? $reason : null]);
+            $detail = "Menutup paksa lowongan '{$job->judul}'".($reason !== '' ? " ({$reason})" : '');
         }
 
         AdminActivityLog::record(
@@ -280,5 +539,150 @@ class WebAdminController extends Controller
         );
 
         return back()->with('status', 'Moderasi lowongan berhasil diterapkan.');
+    }
+
+    public function reports(Request $request): View
+    {
+        $this->requireAdmin($request);
+
+        return view('admin.reports');
+    }
+
+    public function logs(Request $request): View
+    {
+        $this->requireAdmin($request);
+
+        $adminId = (string) $request->query('admin_id', '');
+        $action = trim((string) $request->query('action', ''));
+        $dateFrom = (string) $request->query('date_from', '');
+        $dateTo = (string) $request->query('date_to', '');
+
+        $logs = AdminActivityLog::with('admin')
+            ->when($adminId !== '', fn ($b) => $b->where('admin_id', (int) $adminId))
+            ->when($action !== '', fn ($b) => $b->where('action', 'like', '%'.$action.'%'))
+            ->when($dateFrom !== '', fn ($b) => $b->whereDate('created_at', '>=', $dateFrom))
+            ->when($dateTo !== '', fn ($b) => $b->whereDate('created_at', '<=', $dateTo))
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        $admins = User::where('role', 'admin')->orderBy('name')->get(['id', 'name', 'email']);
+        $distinctActions = AdminActivityLog::select('action')->distinct()->orderBy('action')->pluck('action');
+
+        return view('admin.logs', [
+            'logs' => $logs,
+            'admins' => $admins,
+            'distinctActions' => $distinctActions,
+            'filters' => [
+                'admin_id' => $adminId,
+                'action' => $action,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+            ],
+        ]);
+    }
+
+    public function editSettings(Request $request): View
+    {
+        $admin = $this->requireAdmin($request);
+
+        return view('admin.settings', [
+            'admin' => $admin,
+        ]);
+    }
+
+    public function updateSettingsProfile(Request $request): RedirectResponse
+    {
+        $admin = $this->requireAdmin($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($admin->id)],
+        ]);
+
+        $admin->update($validated);
+
+        AdminActivityLog::record(
+            $admin,
+            'update_admin_profile',
+            User::class,
+            $admin->id,
+            'Memperbarui profil administrator.'
+        );
+
+        return back()->with('status', 'Profil administrator berhasil diperbarui.');
+    }
+
+    public function updateSettingsPassword(Request $request): RedirectResponse
+    {
+        $admin = $this->requireAdmin($request);
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password:web'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $admin->update([
+            'password' => $validated['password'],
+        ]);
+
+        AdminActivityLog::record(
+            $admin,
+            'update_admin_password',
+            User::class,
+            $admin->id,
+            'Mengganti password administrator.'
+        );
+
+        return back()->with('status', 'Password administrator berhasil diperbarui.');
+    }
+
+    /**
+     * Build 14-day daily counts for lightweight SVG/CSS charts.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $modelClass
+     * @return array{days: list<array{label: string, date: string, count: int}>, max: int, total: int}
+     */
+    private function buildDailySeries(string $modelClass, int $daysCount): array
+    {
+        $start = Carbon::now()->subDays($daysCount - 1)->startOfDay();
+        $rows = $modelClass::where('created_at', '>=', $start)->get(['id', 'created_at']);
+
+        $grouped = $rows->groupBy(fn ($item) => $item->created_at?->format('Y-m-d'));
+
+        $days = [];
+        $max = 1;
+        $total = 0;
+
+        for ($i = 0; $i < $daysCount; $i++) {
+            $day = $start->copy()->addDays($i);
+            $key = $day->format('Y-m-d');
+            $count = isset($grouped[$key]) ? $grouped[$key]->count() : 0;
+            if ($count > $max) {
+                $max = $count;
+            }
+            $total += $count;
+
+            $days[] = [
+                'label' => $day->format('d/m'),
+                'date' => $key,
+                'count' => $count,
+            ];
+        }
+
+        return [
+            'days' => $days,
+            'max' => $max,
+            'total' => $total,
+        ];
+    }
+
+    private function csvSafe(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }
