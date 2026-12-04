@@ -168,7 +168,7 @@ class AuthService
                         $admin->notify(new KerjaYukNotification(
                             title: 'Permohonan Verifikasi Perusahaan Baru',
                             message: "Perusahaan {$company->nama} baru saja mendaftar dan menunggu verifikasi.",
-                            url: '/admin/dashboard',
+                            url: "/admin/companies/{$company->id}",
                             category: 'verification',
                         ));
                     });

@@ -68,7 +68,9 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [WebAdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/companies/{id}', [WebAdminController::class, 'showCompany'])->name('companies.show');
         Route::post('/companies/{id}/verify', [WebAdminController::class, 'verifyCompany'])->name('companies.verify');
+        Route::put('/companies/{id}/internal-notes', [WebAdminController::class, 'updateCompanyInternalNotes'])->name('companies.internalNotes');
         Route::patch('/users/{id}/toggle-active', [WebAdminController::class, 'toggleUserActive'])->name('users.toggleActive');
         Route::patch('/jobs/{id}/moderate', [WebAdminController::class, 'moderateJob'])->name('jobs.moderate');
     });

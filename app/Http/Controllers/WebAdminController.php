@@ -5,15 +5,22 @@ namespace App\Http\Controllers;
 use App\Models\AdminActivityLog;
 use App\Models\Application;
 use App\Models\Company;
+use App\Models\CompanyVerificationEvent;
 use App\Models\Job;
 use App\Models\User;
 use App\Notifications\KerjaYukNotification;
+use App\Services\CompanyVerificationChecklistService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class WebAdminController extends Controller
 {
+    public function __construct(
+        private readonly CompanyVerificationChecklistService $checklistService,
+    ) {
+    }
     private function requireAdmin(Request $request): User
     {
         $user = $request->user();
@@ -79,40 +86,133 @@ class WebAdminController extends Controller
         ]);
     }
 
+    public function showCompany(Request $request, int|string $id): View
+    {
+        $this->requireAdmin($request);
+
+        $company = Company::with([
+            'user',
+            'documents',
+            'verificationEvents.admin',
+            'jobs' => fn ($query) => $query->withCount('applications')->latest('id'),
+        ])->findOrFail($id);
+
+        $checklist = $this->checklistService->evaluate($company);
+        $documentAvailability = $company->documents->mapWithKeys(function ($doc) {
+            return [$doc->id => Storage::disk('local')->exists($doc->path)];
+        });
+
+        return view('admin.company-show', [
+            'company' => $company,
+            'checklist' => $checklist,
+            'documentAvailability' => $documentAvailability,
+        ]);
+    }
+
+    public function updateCompanyInternalNotes(Request $request, int|string $id): RedirectResponse
+    {
+        $admin = $this->requireAdmin($request);
+        $company = Company::findOrFail($id);
+
+        $validated = $request->validate([
+            'admin_internal_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $company->update([
+            'admin_internal_notes' => $validated['admin_internal_notes'] ?? null,
+        ]);
+
+        AdminActivityLog::record(
+            $admin,
+            'update_company_internal_notes',
+            Company::class,
+            $company->id,
+            "Memperbarui catatan internal admin untuk {$company->nama}"
+        );
+
+        return back()->with('status', 'Catatan internal admin berhasil disimpan.');
+    }
+
     public function verifyCompany(Request $request, int|string $id): RedirectResponse
     {
         $admin = $this->requireAdmin($request);
         $company = Company::with('user')->findOrFail($id);
 
         $validated = $request->validate([
-            'decision' => ['required', 'in:verified,rejected'],
-            'rejection_reason' => ['required_if:decision,rejected', 'nullable', 'string', 'max:500'],
+            'decision' => ['required', 'in:verified,rejected,revision,revoked'],
+            'rejection_reason' => ['required_if:decision,rejected,revision,revoked', 'nullable', 'string', 'max:1000'],
+        ], [
+            'rejection_reason.required_if' => 'Alasan atau catatan wajib diisi untuk keputusan ini.',
         ]);
 
-        $isApproved = $validated['decision'] === Company::VERIFICATION_VERIFIED;
+        $decision = $validated['decision'];
+        $reason = trim((string) ($validated['rejection_reason'] ?? ''));
 
-        $company->update([
-            'verification_status' => $validated['decision'],
-            'rejection_reason' => $isApproved ? null : $validated['rejection_reason'],
-            'verified_at' => $isApproved ? now() : null,
+        if ($decision === Company::VERIFICATION_VERIFIED) {
+            $company->update([
+                'verification_status' => Company::VERIFICATION_VERIFIED,
+                'rejection_reason' => null,
+                'verified_at' => now(),
+            ]);
+            $eventAction = CompanyVerificationEvent::ACTION_APPROVED;
+            $logAction = 'verify_company_approved';
+            $logDetail = "Menyetujui verifikasi {$company->nama}";
+            $notifTitle = 'Perusahaan Terverifikasi';
+            $notifMessage = "Selamat! Perusahaan {$company->nama} sudah terverifikasi. Lowonganmu kini tampil publik.";
+        } elseif ($decision === Company::VERIFICATION_REVISION) {
+            $company->update([
+                'verification_status' => Company::VERIFICATION_REVISION,
+                'rejection_reason' => $reason,
+                'verified_at' => null,
+            ]);
+            $eventAction = CompanyVerificationEvent::ACTION_REVISION_REQUESTED;
+            $logAction = 'verify_company_revision';
+            $logDetail = "Meminta perbaikan data {$company->nama}: {$reason}";
+            $notifTitle = 'Permintaan Perbaikan Data Perusahaan';
+            $notifMessage = "Admin meminta perbaikan data verifikasi {$company->nama}: {$reason}";
+        } elseif ($decision === 'revoked') {
+            $company->update([
+                'verification_status' => Company::VERIFICATION_REJECTED,
+                'rejection_reason' => $reason,
+                'verified_at' => null,
+            ]);
+            $eventAction = CompanyVerificationEvent::ACTION_REVOKED;
+            $logAction = 'verify_company_revoked';
+            $logDetail = "Mencabut verifikasi {$company->nama}: {$reason}";
+            $notifTitle = 'Verifikasi Perusahaan Dicabut';
+            $notifMessage = "Verifikasi perusahaan {$company->nama} dicabut oleh admin: {$reason}. Lowongan sementara disembunyikan dari publik.";
+        } else {
+            $company->update([
+                'verification_status' => Company::VERIFICATION_REJECTED,
+                'rejection_reason' => $reason,
+                'verified_at' => null,
+            ]);
+            $eventAction = CompanyVerificationEvent::ACTION_REJECTED;
+            $logAction = 'verify_company_rejected';
+            $logDetail = "Menolak verifikasi {$company->nama}: {$reason}";
+            $notifTitle = 'Verifikasi Perusahaan Ditolak';
+            $notifMessage = "Verifikasi {$company->nama} ditolak: {$reason}";
+        }
+
+        CompanyVerificationEvent::create([
+            'company_id' => $company->id,
+            'admin_id' => $admin->id,
+            'action' => $eventAction,
+            'notes' => $reason !== '' ? $reason : 'Perusahaan dinyatakan lolos verifikasi.',
         ]);
 
         AdminActivityLog::record(
             $admin,
-            $isApproved ? 'verify_company_approved' : 'verify_company_rejected',
+            $logAction,
             Company::class,
             $company->id,
-            $isApproved
-                ? "Menyetujui verifikasi {$company->nama}"
-                : "Menolak verifikasi {$company->nama}: {$validated['rejection_reason']}"
+            $logDetail
         );
 
         if ($company->user) {
             $company->user->notify(new KerjaYukNotification(
-                title: $isApproved ? 'Perusahaan Terverifikasi' : 'Verifikasi Perusahaan Ditolak',
-                message: $isApproved
-                    ? "Selamat! Perusahaan {$company->nama} sudah terverifikasi. Lowonganmu kini tampil publik."
-                    : "Verifikasi {$company->nama} ditolak: {$validated['rejection_reason']}",
+                title: $notifTitle,
+                message: $notifMessage,
                 url: route('company.dashboard', [], false),
                 category: 'verification',
             ));

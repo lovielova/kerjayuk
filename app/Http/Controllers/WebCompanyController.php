@@ -184,7 +184,7 @@ class WebCompanyController extends Controller
             $admin->notify(new KerjaYukNotification(
                 title: 'Pengajuan Ulang Verifikasi Perusahaan',
                 message: "Perusahaan {$company->nama} telah memperbaiki data dan mengajukan ulang verifikasi.",
-                url: '/admin/dashboard',
+                url: "/admin/companies/{$company->id}",
                 category: 'verification',
             ));
         });
