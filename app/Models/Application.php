@@ -17,6 +17,18 @@ class Application extends Model
     public const STATUS_DITOLAK = 'DITOLAK';
 
     /**
+     * Map optional English workflow aliases to stored status values.
+     *
+     * @var array<string, string>
+     */
+    public const STATUS_ALIASES = [
+        'sent' => self::STATUS_DIKIRIM,
+        'reviewed' => self::STATUS_DITINJAU,
+        'accepted' => self::STATUS_DITERIMA,
+        'rejected' => self::STATUS_DITOLAK,
+    ];
+
+    /**
      * Valid single-step status transitions.
      *
      * @var array<string, list<string>>
@@ -42,11 +54,23 @@ class Application extends Model
     ];
 
     /**
+     * Normalize either canonical Indonesian status or English alias.
+     */
+    public static function normalizeStatus(string $status): string
+    {
+        $lower = strtolower(trim($status));
+
+        return self::STATUS_ALIASES[$lower] ?? strtoupper(trim($status));
+    }
+
+    /**
      * Check whether the application can move to the target status.
      */
     public function canTransitionTo(string $nextStatus): bool
     {
-        return in_array($nextStatus, self::ALLOWED_TRANSITIONS[$this->status] ?? [], true);
+        $normalized = self::normalizeStatus($nextStatus);
+
+        return in_array($normalized, self::ALLOWED_TRANSITIONS[$this->status] ?? [], true);
     }
 
     /**

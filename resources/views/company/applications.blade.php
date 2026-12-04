@@ -54,10 +54,7 @@
                                 </td>
                                 <td>
                                     @php
-                                        $nextSteps = array_values(array_intersect(
-                                            $application->validNextStatuses(),
-                                            [\App\Models\Application::STATUS_DITINJAU, \App\Models\Application::STATUS_DITERIMA]
-                                        ));
+                                        $nextSteps = $application->validNextStatuses();
                                     @endphp
 
                                     @if (empty($nextSteps))
@@ -65,15 +62,25 @@
                                     @else
                                         <div class="table-actions">
                                             @foreach ($nextSteps as $nextStatus)
+                                                @php
+                                                    $btnClass = match ($nextStatus) {
+                                                        \App\Models\Application::STATUS_DITERIMA => 'btn-green',
+                                                        \App\Models\Application::STATUS_DITOLAK => 'btn-danger',
+                                                        default => 'btn-primary',
+                                                    };
+                                                    $btnLabel = match ($nextStatus) {
+                                                        \App\Models\Application::STATUS_DITINJAU => 'Tinjau (DITINJAU)',
+                                                        \App\Models\Application::STATUS_DITERIMA => 'Terima (DITERIMA)',
+                                                        \App\Models\Application::STATUS_DITOLAK => 'Tolak (DITOLAK)',
+                                                        default => $nextStatus,
+                                                    };
+                                                @endphp
                                                 <form method="POST" action="{{ route('company.applications.status', $application->id) }}" class="inline-form">
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="status" value="{{ $nextStatus }}">
-                                                    <button
-                                                        type="submit"
-                                                        class="btn btn-sm {{ $nextStatus === \App\Models\Application::STATUS_DITERIMA ? 'btn-green' : 'btn-primary' }}"
-                                                    >
-                                                        {{ $nextStatus === \App\Models\Application::STATUS_DITINJAU ? 'Tinjau (DITINJAU)' : 'Terima (DITERIMA)' }}
+                                                    <button type="submit" class="btn btn-sm {{ $btnClass }}">
+                                                        {{ $btnLabel }}
                                                     </button>
                                                 </form>
                                             @endforeach

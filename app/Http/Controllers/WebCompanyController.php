@@ -155,17 +155,17 @@ class WebCompanyController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', 'in:DIKIRIM,DITINJAU,DITERIMA,DITOLAK'],
+            'status' => ['required', 'in:DIKIRIM,DITINJAU,DITERIMA,DITOLAK,sent,reviewed,accepted,rejected'],
         ]);
 
         try {
-            $this->applicationService->transitionStatus($application, $validated['status']);
+            $updated = $this->applicationService->transitionStatus($application, $validated['status']);
         } catch (ApplicationRuleException $e) {
             return back()
                 ->withErrors(['status' => $e->getMessage()])
                 ->with('error', $e->getMessage());
         }
 
-        return back()->with('status', 'Status lamaran diperbarui menjadi '.$validated['status'].'.');
+        return back()->with('status', 'Status lamaran diperbarui menjadi '.$updated->status.'.');
     }
 }

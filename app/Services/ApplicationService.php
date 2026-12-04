@@ -97,7 +97,9 @@ class ApplicationService
      */
     public function transitionStatus(Application $application, string $nextStatus): Application
     {
-        if (! $application->canTransitionTo($nextStatus)) {
+        $normalizedStatus = Application::normalizeStatus($nextStatus);
+
+        if (! $application->canTransitionTo($normalizedStatus)) {
             throw new ApplicationRuleException(
                 'Transisi status lamaran tidak valid.',
                 422,
@@ -105,7 +107,7 @@ class ApplicationService
             );
         }
 
-        $application->update(['status' => $nextStatus]);
+        $application->update(['status' => $normalizedStatus]);
 
         return $application->fresh(['job.company', 'user']);
     }

@@ -115,7 +115,7 @@ class ApplicationController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', 'in:DIKIRIM,DITINJAU,DITERIMA,DITOLAK'],
+            'status' => ['required', 'in:DIKIRIM,DITINJAU,DITERIMA,DITOLAK,sent,reviewed,accepted,rejected'],
         ]);
 
         try {
