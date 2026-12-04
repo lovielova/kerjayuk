@@ -47,11 +47,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/applications/{id}/messages', [WebApplicationInteractionController::class, 'storeMessage'])->name('applications.messages.store');
     Route::post('/applications/{id}/followup-response', [WebApplicationInteractionController::class, 'respondFollowup'])->name('applications.followup.respond');
     Route::get('/applications/{id}/cv', [WebApplicationController::class, 'downloadCv'])->name('applications.cv');
+    Route::get('/company-documents/{id}', [WebCompanyController::class, 'downloadDocument'])->name('company.documents.download');
 
     Route::prefix('company')->name('company.')->group(function () {
         Route::get('/dashboard', [WebCompanyController::class, 'dashboard'])->name('dashboard');
         Route::get('/profile/edit', [WebCompanyController::class, 'editProfile'])->name('profile.edit');
         Route::put('/profile', [WebCompanyController::class, 'updateProfile'])->name('profile.update');
+        Route::post('/resubmit', [WebCompanyController::class, 'resubmitVerification'])->name('resubmit');
 
         Route::get('/jobs/create', [WebCompanyController::class, 'createJob'])->name('jobs.create');
         Route::post('/jobs', [WebCompanyController::class, 'storeJob'])->name('jobs.store');

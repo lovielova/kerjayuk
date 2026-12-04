@@ -158,11 +158,16 @@ class WebAuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        $role = (string) $request->input('role', 'pelamar');
         $validated = $request->validate(
-            $this->authService->registrationRules(requirePasswordConfirmation: true)
+            $this->authService->webRegistrationRules($role),
+            $this->authService->webRegistrationMessages()
         );
 
-        $user = $this->authService->registerUser($validated);
+        $user = $this->authService->registerUser(
+            $validated,
+            $role === 'perusahaan' ? $request->file('legal_document') : null
+        );
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();

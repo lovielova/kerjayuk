@@ -2,22 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ApplicationRuleException;
 use App\Models\Company;
+use App\Models\CompanyDocument;
+use App\Services\PdfUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class WebProfileController extends Controller
 {
+    public function __construct(private readonly PdfUploadService $pdfUploadService)
+    {
+    }
+
     public function edit(Request $request): View
     {
         $user = $request->user();
         $company = $user->role === 'perusahaan'
-            ? Company::firstOrCreate(
+            ? Company::with(['documents', 'verificationEvents.admin'])->firstOrCreate(
                 ['user_id' => $user->id],
                 ['nama' => $user->name, 'lokasi' => '-']
             )
@@ -79,17 +87,51 @@ class WebProfileController extends Controller
             ['nama' => $user->name, 'lokasi' => '-']
         );
 
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'lokasi' => ['required', 'string', 'max:255'],
-            'industri' => ['nullable', 'string', 'max:150'],
-            'website' => ['nullable', 'url', 'max:255'],
-            'ukuran' => ['nullable', 'string', 'max:100'],
-            'kontak' => ['nullable', 'string', 'max:255'],
-            'deskripsi' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $validated = $request->validate(WebCompanyController::companyProfileValidationRules($company));
 
-        $company->update($validated);
+        $storedDoc = null;
+        if ($request->hasFile('legal_document')) {
+            try {
+                $storedDoc = $this->pdfUploadService->validateAndStore(
+                    $request->file('legal_document'),
+                    'company_docs',
+                    'legal_document',
+                    'Dokumen legalitas'
+                );
+            } catch (ApplicationRuleException $e) {
+                throw ValidationException::withMessages(
+                    $e->errors ?: ['legal_document' => [$e->getMessage()]]
+                );
+            }
+        }
+
+        $fields = collect($validated)->except('legal_document')->all();
+        if (! empty($fields['pic_phone']) && empty($fields['kontak'])) {
+            $fields['kontak'] = $fields['pic_phone'];
+        }
+
+        try {
+            DB::transaction(function () use ($company, $fields, $storedDoc) {
+                $company->update($fields);
+
+                if ($storedDoc !== null) {
+                    CompanyDocument::create([
+                        'company_id' => $company->id,
+                        'original_name' => $storedDoc['original_name'],
+                        'path' => $storedDoc['path'],
+                        'size' => $storedDoc['size'],
+                        'mime_type' => $storedDoc['mime_type'],
+                        'uploaded_at' => now(),
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($storedDoc !== null && ! empty($storedDoc['path'])) {
+                Storage::disk('local')->delete($storedDoc['path']);
+            }
+
+            throw $e;
+        }
 
         return back()->with('status', 'Profil perusahaan berhasil diperbarui.');
     }
@@ -117,6 +159,7 @@ class WebProfileController extends Controller
         $user = $request->user();
 
         $cvPaths = $user->applications()->pluck('path_cv')->filter()->all();
+        $docPaths = $user->company ? $user->company->documents()->pluck('path')->filter()->all() : [];
 
         Auth::guard('web')->logout();
 
@@ -125,7 +168,7 @@ class WebProfileController extends Controller
             $user->delete();
         });
 
-        foreach ($cvPaths as $path) {
+        foreach (array_merge($cvPaths, $docPaths) as $path) {
             if (is_string($path) && $path !== '' && $path !== 'cv/sample-budi.pdf') {
                 Storage::disk('local')->delete($path);
             }
