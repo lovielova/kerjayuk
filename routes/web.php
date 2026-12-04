@@ -4,11 +4,13 @@ use App\Http\Controllers\WebApplicationController;
 use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\WebCompanyController;
 use App\Http\Controllers\WebJobController;
+use App\Http\Controllers\WebProfileController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WebJobController::class, 'index'])->name('jobs.index');
 Route::get('/jobs/{id}', [WebJobController::class, 'show'])->name('jobs.show');
+Route::get('/companies/{id}', [WebProfileController::class, 'showPublicCompany'])->name('companies.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [WebAuthController::class, 'showLogin'])->name('login');
@@ -21,6 +23,14 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [WebAuthController::class, 'logout'])->name('logout');
+
+    Route::get('/settings/profile', [WebProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/settings/account', [WebProfileController::class, 'updateAccount'])->name('profile.account.update');
+    Route::put('/settings/pelamar-profile', [WebProfileController::class, 'updatePelamarProfile'])->name('profile.pelamar.update');
+    Route::put('/settings/company-profile', [WebProfileController::class, 'updateCompanyProfile'])->name('profile.company.update');
+    Route::put('/settings/password', [WebProfileController::class, 'updatePassword'])->name('profile.password.update');
+    Route::delete('/settings/account', [WebProfileController::class, 'destroyAccount'])->name('profile.destroy');
+
     Route::post('/jobs/{id}/apply', [WebApplicationController::class, 'apply'])->name('jobs.apply');
     Route::get('/my-applications', [WebApplicationController::class, 'myApplications'])->name('applications.my');
     Route::get('/applications/{id}/cv', [WebApplicationController::class, 'downloadCv'])->name('applications.cv');

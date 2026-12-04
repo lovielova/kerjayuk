@@ -22,6 +22,10 @@ class Company extends Model
         'nama',
         'deskripsi',
         'lokasi',
+        'industri',
+        'website',
+        'ukuran',
+        'kontak',
     ];
 
     /**

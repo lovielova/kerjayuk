@@ -25,6 +25,14 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'phone',
+        'kota',
+        'kampus',
+        'jurusan',
+        'tahun_lulus',
+        'bio',
+        'portfolio_url',
+        'linkedin_url',
     ];
 
     /**
@@ -47,7 +55,29 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'tahun_lulus' => 'integer',
         ];
+    }
+
+    /**
+     * Calculate applicant profile completion percentage (0-100).
+     */
+    public function profileCompletionPercentage(): int
+    {
+        $checks = [
+            filled($this->name),
+            filled($this->phone),
+            filled($this->kota),
+            filled($this->kampus),
+            filled($this->jurusan),
+            filled($this->tahun_lulus),
+            filled($this->bio),
+            filled($this->portfolio_url) || filled($this->linkedin_url),
+        ];
+
+        $completed = count(array_filter($checks));
+
+        return (int) round(($completed / count($checks)) * 100);
     }
 
     /**

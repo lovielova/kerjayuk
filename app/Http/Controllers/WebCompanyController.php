@@ -78,7 +78,11 @@ class WebCompanyController extends Controller
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'lokasi' => ['required', 'string', 'max:255'],
-            'deskripsi' => ['nullable', 'string'],
+            'industri' => ['nullable', 'string', 'max:150'],
+            'website' => ['nullable', 'url', 'max:255'],
+            'ukuran' => ['nullable', 'string', 'max:100'],
+            'kontak' => ['nullable', 'string', 'max:255'],
+            'deskripsi' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $company->update($validated);
