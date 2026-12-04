@@ -632,8 +632,27 @@ h1, h2, h3, .brand {
     color: var(--plum);
 }
 
+.badge-verified {
+    background: var(--green-soft);
+    color: var(--green-dark);
+}
+
+.badge-pending {
+    background: var(--yellow-soft);
+    color: var(--plum);
+}
+
+.badge-rejected {
+    background: var(--rose-soft);
+    color: var(--rose-dark);
+}
+
 .stats-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.stats-grid-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .timeline-item {
@@ -1292,6 +1311,7 @@ h1, h2, h3, .brand {
     .detail-layout,
     .stats-grid,
     .stats-grid-4,
+    .stats-grid-5,
     .pipeline-grid,
     .settings-grid {
         grid-template-columns: 1fr;

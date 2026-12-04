@@ -111,7 +111,12 @@
                         <h3 class="job-title">
                             <a href="{{ route('jobs.show', $job->id) }}">{{ $job->judul }}</a>
                         </h3>
-                        <p class="company-name">{{ $job->company?->nama ?? 'Perusahaan' }}</p>
+                        <p class="company-name">
+                            {{ $job->company?->nama ?? 'Perusahaan' }}
+                            @if ($job->company?->isVerified())
+                                <span class="badge badge-verified" style="margin-left: 6px;">Terverifikasi</span>
+                            @endif
+                        </p>
 
                         <div class="meta">
                             <span class="meta-item">

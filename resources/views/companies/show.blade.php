@@ -14,7 +14,12 @@
                     {{ strtoupper(mb_substr($company->nama, 0, 1)) }}
                 </div>
                 <div>
-                    <h1 class="detail-title" style="margin-bottom: 4px;">{{ $company->nama }}</h1>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h1 class="detail-title" style="margin-bottom: 4px;">{{ $company->nama }}</h1>
+                        @if ($company->isVerified())
+                            <span class="badge badge-verified">Terverifikasi &#10003;</span>
+                        @endif
+                    </div>
                     <p class="detail-company">{{ $company->lokasi }}</p>
                 </div>
             </div>

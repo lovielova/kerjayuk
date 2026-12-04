@@ -20,9 +20,27 @@
                 {{ strtoupper(mb_substr($company->nama, 0, 1)) }}
             </div>
             <div>
-                <h2 style="margin: 0 0 4px;">{{ $company->nama }}</h2>
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+                    <h2 style="margin: 0;">{{ $company->nama }}</h2>
+                    @if ($company->verification_status === \App\Models\Company::VERIFICATION_VERIFIED)
+                        <span class="badge badge-verified">Terverifikasi &#10003;</span>
+                    @elseif ($company->verification_status === \App\Models\Company::VERIFICATION_REJECTED)
+                        <span class="badge badge-rejected">Verifikasi Ditolak</span>
+                    @else
+                        <span class="badge badge-pending">Menunggu Verifikasi</span>
+                    @endif
+                </div>
                 <p class="company-name" style="margin: 0 0 6px;">Lokasi: {{ $company->lokasi }}</p>
                 <p class="description" style="margin: 0;">{{ $company->deskripsi ?: 'Belum ada deskripsi perusahaan.' }}</p>
+                @if ($company->verification_status === \App\Models\Company::VERIFICATION_PENDING)
+                    <p class="apply-text" style="margin: 8px 0 0;">
+                        Perusahaanmu sedang menunggu verifikasi admin. Kamu tetap bisa menyiapkan lowongan, tetapi lowongan baru akan tampil publik setelah diverifikasi.
+                    </p>
+                @elseif ($company->verification_status === \App\Models\Company::VERIFICATION_REJECTED && $company->rejection_reason)
+                    <p class="apply-text" style="margin: 8px 0 0; color: var(--rose-dark);">
+                        <strong>Alasan penolakan:</strong> {{ $company->rejection_reason }}
+                    </p>
+                @endif
             </div>
         </div>
     </section>

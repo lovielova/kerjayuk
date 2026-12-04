@@ -26,6 +26,9 @@
                     <p class="detail-company">
                         @if ($job->company)
                             <a href="{{ route('companies.show', $job->company->id) }}" class="company-link">{{ $job->company->nama }}</a>
+                            @if ($job->company->isVerified())
+                                <span class="badge badge-verified" style="margin-left: 6px;">Terverifikasi</span>
+                            @endif
                         @else
                             Perusahaan
                         @endif
