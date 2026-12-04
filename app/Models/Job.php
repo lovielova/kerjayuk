@@ -150,4 +150,12 @@ class Job extends Model
     {
         return $this->hasMany(Application::class);
     }
+
+    /**
+     * Get reports filed against the job.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(JobReport::class)->latest('id');
+    }
 }

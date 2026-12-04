@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanyDocument;
 use App\Models\CompanyVerificationEvent;
 use App\Models\Job;
+use App\Models\JobReport;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -335,6 +336,35 @@ class DatabaseSeeder extends Seeder
                         ? $adminUser?->id
                         : null,
                     'notes' => $item['event_notes'],
+                ]
+            );
+        }
+
+        if (isset($seededJobs[4])) {
+            JobReport::firstOrCreate(
+                [
+                    'job_id' => $seededJobs[4]->id,
+                    'user_id' => $pelamarUser->id,
+                ],
+                [
+                    'reason' => 'informasi_palsu',
+                    'description' => 'Contoh laporan demo: deskripsi jadwal kerja perlu diperjelas.',
+                    'status' => JobReport::STATUS_BARU,
+                ]
+            );
+        }
+
+        if (isset($seededJobs[3])) {
+            JobReport::firstOrCreate(
+                [
+                    'job_id' => $seededJobs[3]->id,
+                    'user_id' => $secondPelamar->id,
+                ],
+                [
+                    'reason' => 'lainnya',
+                    'description' => 'Contoh laporan demo: memeriksa ulang detail lokasi penempatan.',
+                    'status' => JobReport::STATUS_DITINJAU,
+                    'admin_notes' => 'Sedang dikonfirmasi ke PIC perusahaan.',
                 ]
             );
         }
