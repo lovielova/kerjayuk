@@ -1,0 +1,90 @@
+@extends('layouts.app')
+
+@section('title', 'Daftar Pelamar - ' . $job->judul)
+
+@section('content')
+    <div class="back-row">
+        <a href="{{ route('company.dashboard') }}" class="back-link">&larr; Kembali ke Dashboard</a>
+    </div>
+
+    <div class="dashboard-header">
+        <div>
+            <span class="hero-badge">&#10022; Seleksi Kandidat</span>
+            <h1 style="margin: 0 0 4px;">Pelamar: {{ $job->judul }}</h1>
+            <p class="company-name" style="margin: 0;">{{ $job->lokasi }} &middot; {{ $job->tipe === 'paruh_waktu' ? 'Paruh Waktu' : 'Magang' }}</p>
+        </div>
+        <a href="{{ route('jobs.show', $job->id) }}" class="btn btn-secondary">Lihat Halaman Publik</a>
+    </div>
+
+    <section class="card">
+        @if ($applications->isEmpty())
+            <div class="empty-state">
+                <h3>Belum ada pelamar untuk lowongan ini</h3>
+                <p>Pelamar yang mengunggah CV akan muncul di sini beserta tombol untuk meninjau dan memperbarui status.</p>
+            </div>
+        @else
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Pelamar</th>
+                            <th>Pesan</th>
+                            <th>CV</th>
+                            <th>Status Saat Ini</th>
+                            <th>Aksi Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($applications as $application)
+                            <tr>
+                                <td>
+                                    <strong>{{ $application->user?->name ?? 'Pelamar' }}</strong>
+                                    <div style="font-size: 0.85rem; color: var(--plum-muted);">{{ $application->user?->email }}</div>
+                                </td>
+                                <td>
+                                    {{ $application->pesan ?: '-' }}
+                                </td>
+                                <td>
+                                    <a href="{{ route('applications.cv', $application->id) }}" class="btn btn-outline btn-sm">Unduh CV</a>
+                                </td>
+                                <td>
+                                    <span class="badge badge-{{ strtolower($application->status) }}">
+                                        {{ $application->status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    @php
+                                        $nextSteps = array_values(array_intersect(
+                                            $application->validNextStatuses(),
+                                            [\App\Models\Application::STATUS_DITINJAU, \App\Models\Application::STATUS_DITERIMA]
+                                        ));
+                                    @endphp
+
+                                    @if (empty($nextSteps))
+                                        <span style="font-size: 0.85rem; color: var(--plum-muted);">Status final</span>
+                                    @else
+                                        <div class="table-actions">
+                                            @foreach ($nextSteps as $nextStatus)
+                                                <form method="POST" action="{{ route('company.applications.status', $application->id) }}" class="inline-form">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="status" value="{{ $nextStatus }}">
+                                                    <button
+                                                        type="submit"
+                                                        class="btn btn-sm {{ $nextStatus === \App\Models\Application::STATUS_DITERIMA ? 'btn-green' : 'btn-primary' }}"
+                                                    >
+                                                        {{ $nextStatus === \App\Models\Application::STATUS_DITINJAU ? 'Tinjau (DITINJAU)' : 'Terima (DITERIMA)' }}
+                                                    </button>
+                                                </form>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </section>
+@endsection
