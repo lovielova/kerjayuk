@@ -67,6 +67,12 @@
                             </span>
                         </div>
 
+                        @if ($application->status === \App\Models\Application::STATUS_DITERIMA)
+                            <div class="alert alert-success" style="padding: 8px 12px; margin-bottom: 10px; box-shadow: none;">
+                                Selamat, kamu diterima! Buka detail untuk melihat tindak lanjut.
+                            </div>
+                        @endif
+
                         @if ($application->pesan)
                             <p class="description"><strong>Pesan:</strong> {{ $application->pesan }}</p>
                         @endif
@@ -74,6 +80,7 @@
 
                     <div class="job-card-footer">
                         <a href="{{ route('applications.cv', $application->id) }}" class="btn btn-outline btn-sm">Unduh CV Saya</a>
+                        <a href="{{ route('applications.show', $application->id) }}" class="btn btn-primary btn-sm">Detail &amp; Pesan</a>
                     </div>
                 </article>
             @endforeach

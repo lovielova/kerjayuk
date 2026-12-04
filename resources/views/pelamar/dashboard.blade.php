@@ -70,7 +70,10 @@
                                 </strong>
                                 <div class="company-name" style="margin: 2px 0 0;">{{ $application->job?->company?->nama ?? 'Perusahaan' }}</div>
                             </div>
-                            <span class="badge badge-{{ strtolower($application->status) }}">{{ $application->status }}</span>
+                            <div class="badges">
+                                <span class="badge badge-{{ strtolower($application->status) }}">{{ $application->status }}</span>
+                                <a href="{{ route('applications.show', $application->id) }}" class="btn btn-outline btn-sm">Detail</a>
+                            </div>
                         </div>
 
                         @php

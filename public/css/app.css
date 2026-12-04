@@ -707,6 +707,43 @@ h1, h2, h3, .brand {
     padding: 12px;
 }
 
+.accepted-card {
+    background: linear-gradient(135deg, var(--green-soft) 0%, var(--yellow-soft) 100%);
+    box-shadow: var(--sticker-shadow-plum);
+}
+
+.message-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.message-bubble {
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 2px solid var(--plum);
+    max-width: 85%;
+}
+
+.message-bubble.is-mine {
+    align-self: flex-end;
+    background: var(--pink-soft);
+}
+
+.message-bubble.is-other {
+    align-self: flex-start;
+    background: var(--yellow-soft);
+}
+
+.message-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.8rem;
+    color: var(--plum-muted);
+    margin-bottom: 4px;
+}
+
 /* Empty State */
 .empty-state {
     background: linear-gradient(180deg, var(--surface) 0%, var(--yellow-soft) 100%);

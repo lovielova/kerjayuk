@@ -85,6 +85,9 @@
 
                                 <div class="table-actions" style="margin-bottom: 8px;">
                                     <a href="{{ route('applications.cv', $application->id) }}" class="btn btn-outline btn-sm">Unduh CV</a>
+                                    <a href="{{ route('applications.show', $application->id) }}" class="btn btn-secondary btn-sm">
+                                        {{ $application->status === \App\Models\Application::STATUS_DITERIMA ? 'Tindak Lanjut & Pesan' : 'Pesan' }}
+                                    </a>
                                 </div>
 
                                 @php $nextSteps = $application->validNextStatuses(); @endphp
