@@ -44,6 +44,12 @@ class WebAuthController extends Controller
                 ->onlyInput('email', 'role');
         }
 
+        if (! $user->is_active) {
+            return back()
+                ->withErrors(['email' => 'Akun kamu sedang dinonaktifkan oleh admin.'])
+                ->onlyInput('email', 'role');
+        }
+
         if ($user->role === 'admin') {
             return back()
                 ->withErrors(['email' => 'Akun admin harus masuk lewat jalur khusus /admin/login.'])
@@ -95,9 +101,7 @@ class WebAuthController extends Controller
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        $target = Route::has('admin.dashboard') ? route('admin.dashboard') : route('jobs.index');
-
-        return redirect()->intended($target)
+        return redirect()->intended(route('jobs.index'))
             ->with('status', 'Berhasil masuk sebagai Admin KerjaYuk.');
     }
 

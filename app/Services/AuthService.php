@@ -45,6 +45,7 @@ class AuthService
                 'email' => $validated['email'],
                 'password' => $validated['password'],
                 'role' => $validated['role'],
+                'is_active' => true,
             ]);
 
             if ($validated['role'] === 'perusahaan') {
@@ -53,6 +54,7 @@ class AuthService
                     'nama' => ! empty($validated['company_nama']) ? $validated['company_nama'] : $validated['nama'],
                     'deskripsi' => $validated['deskripsi'] ?? null,
                     'lokasi' => ! empty($validated['lokasi']) ? $validated['lokasi'] : '-',
+                    'verification_status' => Company::VERIFICATION_PENDING,
                 ]);
 
                 User::where('role', 'admin')->get()->each(function (User $admin) use ($company) {

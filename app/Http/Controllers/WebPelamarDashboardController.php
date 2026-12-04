@@ -37,6 +37,7 @@ class WebPelamarDashboardController extends Controller
         $appliedJobIds = $applications->pluck('job_id')->all();
 
         $recommendedJobs = Job::with('company')
+            ->publiclyVisible()
             ->where('status', 'buka')
             ->where('deadline', '>', now())
             ->when(! empty($appliedJobIds), fn ($q) => $q->whereNotIn('id', $appliedJobIds))

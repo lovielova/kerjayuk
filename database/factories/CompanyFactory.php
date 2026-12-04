@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -22,6 +23,16 @@ class CompanyFactory extends Factory
             'nama' => fake()->company(),
             'deskripsi' => fake()->paragraph(),
             'lokasi' => fake()->city(),
+            'verification_status' => Company::VERIFICATION_VERIFIED,
+            'verified_at' => now(),
         ];
+    }
+
+    public function pending(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'verification_status' => Company::VERIFICATION_PENDING,
+            'verified_at' => null,
+        ]);
     }
 }

@@ -20,6 +20,7 @@ class JobController extends Controller
     public function index(Request $request): JsonResponse
     {
         $jobs = Job::with('company')
+            ->publiclyVisible()
             ->filter($request->only(['lokasi', 'tipe', 'q']))
             ->latest('id')
             ->get();
@@ -32,11 +33,11 @@ class JobController extends Controller
     /**
      * Show a single job posting.
      */
-    public function show(int|string $id): JsonResponse
+    public function show(Request $request, int|string $id): JsonResponse
     {
-        $job = Job::with('company')->find($id);
+        $job = Job::with('company.user')->find($id);
 
-        if (! $job) {
+        if (! $job || ! $job->isVisibleTo($request->user())) {
             return response()->json([
                 'message' => 'Lowongan tidak ditemukan.',
             ], 404);

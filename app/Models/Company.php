@@ -12,6 +12,10 @@ class Company extends Model
     /** @use HasFactory<\Database\Factories\CompanyFactory> */
     use HasFactory;
 
+    public const VERIFICATION_PENDING = 'pending';
+    public const VERIFICATION_VERIFIED = 'verified';
+    public const VERIFICATION_REJECTED = 'rejected';
+
     protected $table = 'companies';
 
     /**
@@ -26,7 +30,25 @@ class Company extends Model
         'website',
         'ukuran',
         'kontak',
+        'verification_status',
+        'rejection_reason',
+        'verified_at',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'verified_at' => 'datetime',
+        ];
+    }
+
+    public function isVerified(): bool
+    {
+        return $this->verification_status === self::VERIFICATION_VERIFIED;
+    }
 
     /**
      * Get the user that owns the company.

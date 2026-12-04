@@ -138,15 +138,20 @@ class WebProfileController extends Controller
             ->with('status', 'Akunmu berhasil dihapus.');
     }
 
-    public function showPublicCompany(int|string $id): View
+    public function showPublicCompany(Request $request, int|string $id): View
     {
-        $company = Company::with(['jobs' => function ($query) {
-            $query->latest('id');
-        }])->findOrFail($id);
+        $company = Company::with('user')->findOrFail($id);
+        $viewer = $request->user();
+        $isOwnerOrAdmin = $viewer && ($viewer->role === 'admin' || $viewer->id === $company->user_id);
+
+        $jobsQuery = $company->jobs()->latest('id');
+        if (! $isOwnerOrAdmin) {
+            $jobsQuery->publiclyVisible();
+        }
 
         return view('companies.show', [
             'company' => $company,
-            'jobs' => $company->jobs,
+            'jobs' => $jobsQuery->get(),
         ]);
     }
 }

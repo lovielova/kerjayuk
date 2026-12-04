@@ -31,8 +31,17 @@ class DatabaseSeeder extends Seeder
                 'nama' => 'PT Tech Nusantara',
                 'deskripsi' => 'Perusahaan teknologi yang membuka kesempatan magang dan kerja paruh waktu untuk mahasiswa.',
                 'lokasi' => 'Jakarta',
+                'verification_status' => Company::VERIFICATION_VERIFIED,
+                'verified_at' => now(),
             ]
         );
+
+        if ($company->verification_status !== Company::VERIFICATION_VERIFIED) {
+            $company->update([
+                'verification_status' => Company::VERIFICATION_VERIFIED,
+                'verified_at' => $company->verified_at ?? now(),
+            ]);
+        }
 
         $pelamarUser = User::firstOrCreate(
             ['email' => 'pelamar@example.com'],

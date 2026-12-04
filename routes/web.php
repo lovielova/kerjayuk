@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\WebAdminController;
 use App\Http\Controllers\WebApplicationController;
 use App\Http\Controllers\WebApplicationInteractionController;
 use App\Http\Controllers\WebAuthController;
@@ -61,6 +62,13 @@ Route::middleware('auth')->group(function () {
 
         Route::patch('/applications/{id}/status', [WebCompanyController::class, 'updateApplicationStatus'])->name('applications.status');
         Route::put('/applications/{id}/followup', [WebApplicationInteractionController::class, 'saveFollowup'])->name('applications.followup');
+    });
+
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/dashboard', [WebAdminController::class, 'dashboard'])->name('dashboard');
+        Route::post('/companies/{id}/verify', [WebAdminController::class, 'verifyCompany'])->name('companies.verify');
+        Route::patch('/users/{id}/toggle-active', [WebAdminController::class, 'toggleUserActive'])->name('users.toggleActive');
+        Route::patch('/jobs/{id}/moderate', [WebAdminController::class, 'moderateJob'])->name('jobs.moderate');
     });
 });
 

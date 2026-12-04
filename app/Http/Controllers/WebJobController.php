@@ -17,6 +17,7 @@ class WebJobController extends Controller
         $filters = $request->only(['lokasi', 'tipe', 'q']);
 
         $jobs = Job::with('company')
+            ->publiclyVisible()
             ->filter($filters)
             ->latest('id')
             ->get();
@@ -38,7 +39,10 @@ class WebJobController extends Controller
      */
     public function show(Request $request, int|string $id): View
     {
-        $job = Job::with('company')->findOrFail($id);
+        $job = Job::with('company.user')->findOrFail($id);
+        if (! $job->isVisibleTo($request->user())) {
+            abort(404);
+        }
 
         $existingApplication = null;
         $isBookmarked = false;
