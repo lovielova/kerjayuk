@@ -5,6 +5,7 @@ use App\Http\Controllers\WebApplicationInteractionController;
 use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\WebCompanyController;
 use App\Http\Controllers\WebJobController;
+use App\Http\Controllers\WebNotificationController;
 use App\Http\Controllers\WebPelamarDashboardController;
 use App\Http\Controllers\WebProfileController;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,10 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [WebAuthController::class, 'logout'])->name('logout');
+
+    Route::get('/notifications', [WebNotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [WebNotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
+    Route::post('/notifications/{id}/read', [WebNotificationController::class, 'markAsRead'])->name('notifications.read');
 
     Route::get('/settings/profile', [WebProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/settings/account', [WebProfileController::class, 'updateAccount'])->name('profile.account.update');

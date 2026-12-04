@@ -6,6 +6,7 @@ use App\Exceptions\ApplicationRuleException;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
+use App\Notifications\KerjaYukNotification;
 use Illuminate\Http\UploadedFile;
 
 class ApplicationService
@@ -86,13 +87,25 @@ class ApplicationService
             throw new ApplicationRuleException('Gagal menyimpan file CV ke penyimpanan.', 500);
         }
 
-        return Application::create([
+        $application = Application::create([
             'job_id' => $job->id,
             'user_id' => $user->id,
             'path_cv' => $path,
             'pesan' => $pesan !== null && trim($pesan) !== '' ? trim($pesan) : null,
             'status' => Application::STATUS_DIKIRIM,
         ]);
+
+        $companyOwner = $job->company?->user;
+        if ($companyOwner) {
+            $companyOwner->notify(new KerjaYukNotification(
+                title: 'Lamaran Baru Masuk',
+                message: "{$user->name} melamar pada lowongan {$job->judul}.",
+                url: route('applications.show', $application->id, false),
+                category: 'application',
+            ));
+        }
+
+        return $application;
     }
 
     /**
@@ -111,6 +124,16 @@ class ApplicationService
         }
 
         $application->update(['status' => $normalizedStatus]);
+
+        $applicant = $application->user;
+        if ($applicant) {
+            $applicant->notify(new KerjaYukNotification(
+                title: 'Status Lamaran Diperbarui',
+                message: "Status lamaranmu untuk {$application->job?->judul} kini {$normalizedStatus}.",
+                url: route('applications.show', $application->id, false),
+                category: 'status',
+            ));
+        }
 
         return $application->fresh(['job.company', 'user']);
     }

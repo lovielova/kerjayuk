@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Application;
 use App\Models\ApplicationMessage;
 use App\Models\User;
+use App\Notifications\KerjaYukNotification;
 use App\Services\ApplicationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,19 @@ class WebApplicationInteractionController extends Controller
             'body' => trim($validated['body']),
         ]);
 
+        $recipient = $user->id === $application->user_id
+            ? $application->job?->company?->user
+            : $application->user;
+
+        if ($recipient) {
+            $recipient->notify(new KerjaYukNotification(
+                title: 'Pesan Baru di Lamaran',
+                message: "{$user->name} mengirim pesan baru pada lamaran {$application->job?->judul}.",
+                url: route('applications.show', $application->id, false),
+                category: 'message',
+            ));
+        }
+
         return back()->with('status', 'Pesan berhasil dikirim.');
     }
 
@@ -85,6 +99,15 @@ class WebApplicationInteractionController extends Controller
             'followup_notes' => $validated['followup_notes'] ?? null,
         ]);
 
+        if ($application->user) {
+            $application->user->notify(new KerjaYukNotification(
+                title: 'Jadwal Tindak Lanjut Diterima',
+                message: "Perusahaan mengisi detail {$validated['followup_type']} untuk lamaran {$application->job?->judul}.",
+                url: route('applications.show', $application->id, false),
+                category: 'followup',
+            ));
+        }
+
         return back()->with('status', 'Detail tindak lanjut berhasil disimpan.');
     }
 
@@ -109,6 +132,17 @@ class WebApplicationInteractionController extends Controller
             'followup_response' => $validated['response'],
             'followup_responded_at' => now(),
         ]);
+
+        $companyOwner = $application->job?->company?->user;
+        if ($companyOwner) {
+            $label = $validated['response'] === 'hadir' ? 'Konfirmasi Hadir' : 'Tidak Bisa Hadir';
+            $companyOwner->notify(new KerjaYukNotification(
+                title: 'Respons Tindak Lanjut Pelamar',
+                message: "{$user->name} merespons '{$label}' untuk {$application->job?->judul}.",
+                url: route('applications.show', $application->id, false),
+                category: 'followup_response',
+            ));
+        }
 
         return back()->with('status', 'Konfirmasi kehadiran berhasil dikirim.');
     }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Company;
 use App\Models\User;
+use App\Notifications\KerjaYukNotification;
 use Illuminate\Support\Facades\DB;
 
 class AuthService
@@ -47,12 +48,21 @@ class AuthService
             ]);
 
             if ($validated['role'] === 'perusahaan') {
-                Company::create([
+                $company = Company::create([
                     'user_id' => $user->id,
                     'nama' => ! empty($validated['company_nama']) ? $validated['company_nama'] : $validated['nama'],
                     'deskripsi' => $validated['deskripsi'] ?? null,
                     'lokasi' => ! empty($validated['lokasi']) ? $validated['lokasi'] : '-',
                 ]);
+
+                User::where('role', 'admin')->get()->each(function (User $admin) use ($company) {
+                    $admin->notify(new KerjaYukNotification(
+                        title: 'Permohonan Verifikasi Perusahaan Baru',
+                        message: "Perusahaan {$company->nama} baru saja mendaftar dan menunggu verifikasi.",
+                        url: '/admin/dashboard',
+                        category: 'verification',
+                    ));
+                });
             }
 
             return $user;
