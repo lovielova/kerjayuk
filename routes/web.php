@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\WebApplicationController;
 use App\Http\Controllers\WebAuthController;
+use App\Http\Controllers\WebCompanyController;
 use App\Http\Controllers\WebJobController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,21 @@ Route::middleware('auth')->group(function () {
     Route::post('/jobs/{id}/apply', [WebApplicationController::class, 'apply'])->name('jobs.apply');
     Route::get('/my-applications', [WebApplicationController::class, 'myApplications'])->name('applications.my');
     Route::get('/applications/{id}/cv', [WebApplicationController::class, 'downloadCv'])->name('applications.cv');
+
+    Route::prefix('company')->name('company.')->group(function () {
+        Route::get('/dashboard', [WebCompanyController::class, 'dashboard'])->name('dashboard');
+        Route::get('/profile/edit', [WebCompanyController::class, 'editProfile'])->name('profile.edit');
+        Route::put('/profile', [WebCompanyController::class, 'updateProfile'])->name('profile.update');
+
+        Route::get('/jobs/create', [WebCompanyController::class, 'createJob'])->name('jobs.create');
+        Route::post('/jobs', [WebCompanyController::class, 'storeJob'])->name('jobs.store');
+        Route::get('/jobs/{id}/edit', [WebCompanyController::class, 'editJob'])->name('jobs.edit');
+        Route::put('/jobs/{id}', [WebCompanyController::class, 'updateJob'])->name('jobs.update');
+        Route::delete('/jobs/{id}', [WebCompanyController::class, 'destroyJob'])->name('jobs.destroy');
+        Route::get('/jobs/{id}/applications', [WebCompanyController::class, 'jobApplications'])->name('jobs.applications');
+
+        Route::patch('/applications/{id}/status', [WebCompanyController::class, 'updateApplicationStatus'])->name('applications.status');
+    });
 });
 
 Route::get('/health', function () {

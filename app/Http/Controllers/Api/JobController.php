@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Job;
+use App\Services\JobService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class JobController extends Controller
 {
+    public function __construct(private readonly JobService $jobService)
+    {
+    }
+
     /**
      * List public job postings with optional filters (lokasi, tipe, q).
      */
@@ -55,23 +60,8 @@ class JobController extends Controller
             ], 403);
         }
 
-        $validated = $request->validate([
-            'judul' => ['required', 'string', 'max:255'],
-            'deskripsi' => ['required', 'string'],
-            'lokasi' => ['required', 'string', 'max:255'],
-            'tipe' => ['required', 'in:magang,paruh_waktu'],
-            'deadline' => ['required', 'date'],
-            'status' => ['sometimes', 'in:buka,tutup'],
-        ]);
-
-        $job = $user->company->jobs()->create([
-            'judul' => $validated['judul'],
-            'deskripsi' => $validated['deskripsi'],
-            'lokasi' => $validated['lokasi'],
-            'tipe' => $validated['tipe'],
-            'deadline' => $validated['deadline'],
-            'status' => $validated['status'] ?? 'buka',
-        ]);
+        $validated = $request->validate($this->jobService->rules());
+        $job = $this->jobService->createForCompany($user->company, $validated);
 
         return response()->json([
             'data' => $job->load('company'),
@@ -98,15 +88,7 @@ class JobController extends Controller
             ], 403);
         }
 
-        $validated = $request->validate([
-            'judul' => ['sometimes', 'required', 'string', 'max:255'],
-            'deskripsi' => ['sometimes', 'required', 'string'],
-            'lokasi' => ['sometimes', 'required', 'string', 'max:255'],
-            'tipe' => ['sometimes', 'required', 'in:magang,paruh_waktu'],
-            'deadline' => ['sometimes', 'required', 'date'],
-            'status' => ['sometimes', 'required', 'in:buka,tutup'],
-        ]);
-
+        $validated = $request->validate($this->jobService->rules(isUpdate: true));
         $job->update($validated);
 
         return response()->json([

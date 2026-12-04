@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exceptions\ApplicationRuleException;
+use App\Models\Application;
+use App\Models\Company;
+use App\Models\Job;
+use App\Services\ApplicationService;
+use App\Services\JobService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class WebCompanyController extends Controller
+{
+    public function __construct(
+        private readonly JobService $jobService,
+        private readonly ApplicationService $applicationService,
+    ) {
+    }
+
+    private function requireCompany(Request $request): Company
+    {
+        $user = $request->user();
+
+        if (! $user || $user->role !== 'perusahaan') {
+            abort(403, 'Hanya akun perusahaan yang dapat mengakses halaman ini.');
+        }
+
+        return Company::firstOrCreate(
+            ['user_id' => $user->id],
+            [
+                'nama' => $user->name,
+                'lokasi' => '-',
+            ]
+        );
+    }
+
+    private function requireOwnedJob(Request $request, int|string $id): Job
+    {
+        $company = $this->requireCompany($request);
+        $job = Job::with('company')->findOrFail($id);
+
+        if ($job->company_id !== $company->id) {
+            abort(403, 'Anda tidak berhak mengakses lowongan ini.');
+        }
+
+        return $job;
+    }
+
+    public function dashboard(Request $request): View
+    {
+        $company = $this->requireCompany($request);
+        $jobs = $company->jobs()->withCount('applications')->latest('id')->get();
+
+        return view('company.dashboard', [
+            'company' => $company,
+            'jobs' => $jobs,
+            'totalApplications' => $jobs->sum('applications_count'),
+            'openJobsCount' => $jobs->filter(fn (Job $job) => ! $job->isClosed())->count(),
+        ]);
+    }
+
+    public function editProfile(Request $request): View
+    {
+        $company = $this->requireCompany($request);
+
+        return view('company.profile-edit', [
+            'company' => $company,
+        ]);
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $company = $this->requireCompany($request);
+
+        $validated = $request->validate([
+            'nama' => ['required', 'string', 'max:255'],
+            'lokasi' => ['required', 'string', 'max:255'],
+            'deskripsi' => ['nullable', 'string'],
+        ]);
+
+        $company->update($validated);
+
+        return redirect()->route('company.dashboard')
+            ->with('status', 'Profil perusahaan berhasil diperbarui.');
+    }
+
+    public function createJob(Request $request): View
+    {
+        $this->requireCompany($request);
+
+        return view('company.jobs-form', [
+            'job' => null,
+        ]);
+    }
+
+    public function storeJob(Request $request): RedirectResponse
+    {
+        $company = $this->requireCompany($request);
+        $validated = $request->validate($this->jobService->rules());
+        $this->jobService->createForCompany($company, $validated);
+
+        return redirect()->route('company.dashboard')
+            ->with('status', 'Lowongan baru berhasil dibuat.');
+    }
+
+    public function editJob(Request $request, int|string $id): View
+    {
+        $job = $this->requireOwnedJob($request, $id);
+
+        return view('company.jobs-form', [
+            'job' => $job,
+        ]);
+    }
+
+    public function updateJob(Request $request, int|string $id): RedirectResponse
+    {
+        $job = $this->requireOwnedJob($request, $id);
+        $validated = $request->validate($this->jobService->rules(isUpdate: true));
+        $job->update($validated);
+
+        return redirect()->route('company.dashboard')
+            ->with('status', 'Lowongan berhasil diperbarui.');
+    }
+
+    public function destroyJob(Request $request, int|string $id): RedirectResponse
+    {
+        $job = $this->requireOwnedJob($request, $id);
+        $job->delete();
+
+        return redirect()->route('company.dashboard')
+            ->with('status', 'Lowongan berhasil dihapus.');
+    }
+
+    public function jobApplications(Request $request, int|string $id): View
+    {
+        $job = $this->requireOwnedJob($request, $id);
+        $applications = $job->applications()->with('user')->latest('id')->get();
+
+        return view('company.applications', [
+            'job' => $job,
+            'applications' => $applications,
+        ]);
+    }
+
+    public function updateApplicationStatus(Request $request, int|string $id): RedirectResponse
+    {
+        $company = $this->requireCompany($request);
+        $application = Application::with('job.company')->findOrFail($id);
+
+        if ($application->job?->company_id !== $company->id) {
+            abort(403, 'Anda tidak berhak mengubah status lamaran ini.');
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:DIKIRIM,DITINJAU,DITERIMA,DITOLAK'],
+        ]);
+
+        try {
+            $this->applicationService->transitionStatus($application, $validated['status']);
+        } catch (ApplicationRuleException $e) {
+            return back()
+                ->withErrors(['status' => $e->getMessage()])
+                ->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', 'Status lamaran diperbarui menjadi '.$validated['status'].'.');
+    }
+}
