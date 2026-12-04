@@ -35,6 +35,8 @@
                         @endif
                     @endif
 
+                    <a class="nav-link" href="{{ route('profile.edit') }}">Profil &amp; Pengaturan</a>
+
                     <span class="nav-user-pill">
                         {{ auth()->user()->name }}
                         <span class="role-chip">{{ auth()->user()->role === 'perusahaan' ? 'Perusahaan' : 'Pelamar' }}</span>

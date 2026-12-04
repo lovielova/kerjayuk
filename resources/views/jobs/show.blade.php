@@ -20,7 +20,13 @@
                         </span>
                     </div>
                     <h1 class="detail-title">{{ $job->judul }}</h1>
-                    <p class="detail-company">{{ $job->company?->nama ?? 'Perusahaan' }}</p>
+                    <p class="detail-company">
+                        @if ($job->company)
+                            <a href="{{ route('companies.show', $job->company->id) }}" class="company-link">{{ $job->company->nama }}</a>
+                        @else
+                            Perusahaan
+                        @endif
+                    </p>
                 </div>
 
                 @if ($job->isClosed())
@@ -62,11 +68,14 @@
                 <div class="detail-section company-box">
                     <h2>Tentang Perusahaan</h2>
                     <p class="company-box-title">
-                        <strong>{{ $job->company->nama }}</strong> &middot; {{ $job->company->lokasi }}
+                        <strong><a href="{{ route('companies.show', $job->company->id) }}" class="company-link">{{ $job->company->nama }}</a></strong> &middot; {{ $job->company->lokasi }}
                     </p>
                     @if ($job->company->deskripsi)
                         <p class="description">{{ $job->company->deskripsi }}</p>
                     @endif
+                    <div style="margin-top: 12px;">
+                        <a href="{{ route('companies.show', $job->company->id) }}" class="btn btn-outline btn-sm">Lihat Profil Perusahaan &rarr;</a>
+                    </div>
                 </div>
             @endif
         </article>
