@@ -1,11 +1,23 @@
 <?php
 
+use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\WebJobController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [WebJobController::class, 'index'])->name('jobs.index');
 Route::get('/jobs/{id}', [WebJobController::class, 'show'])->name('jobs.show');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [WebAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [WebAuthController::class, 'login']);
+    Route::get('/register', [WebAuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [WebAuthController::class, 'register']);
+});
+
+Route::post('/logout', [WebAuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
 
 Route::get('/health', function () {
     try {
