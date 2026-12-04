@@ -31,6 +31,8 @@ class WebAuthTest extends TestCase
 
     public function test_user_can_register_as_perusahaan_and_creates_company_via_web(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('local');
+
         $response = $this->post('/register', [
             'nama' => 'HR Studio Ceria',
             'email' => 'hr@studioceria.test',
@@ -38,7 +40,15 @@ class WebAuthTest extends TestCase
             'password_confirmation' => 'password123',
             'role' => 'perusahaan',
             'company_nama' => 'Studio Ceria',
+            'nib' => '1234567890111',
+            'industri' => 'Desain Kreatif',
             'lokasi' => 'Bandung',
+            'alamat' => 'Jl. Braga No. 15, Bandung',
+            'website' => 'https://studioceria.test',
+            'linkedin_url' => 'https://linkedin.com/company/studioceria',
+            'pic_jabatan' => 'HR Manager',
+            'pic_phone' => '081234567890',
+            'legal_document' => \Illuminate\Http\UploadedFile::fake()->create('nib-studio.pdf', 150, 'application/pdf'),
         ]);
 
         $response->assertRedirect(route('jobs.index'));
@@ -51,6 +61,7 @@ class WebAuthTest extends TestCase
             'user_id' => $user->id,
             'nama' => 'Studio Ceria',
             'lokasi' => 'Bandung',
+            'nib' => '1234567890111',
         ]);
     }
 

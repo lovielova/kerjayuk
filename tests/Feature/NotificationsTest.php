@@ -110,6 +110,7 @@ class NotificationsTest extends TestCase
 
     public function test_admin_receives_notification_on_new_company_registration_and_mark_read_works(): void
     {
+        Storage::fake('local');
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->post('/register', [
@@ -119,6 +120,14 @@ class NotificationsTest extends TestCase
             'password_confirmation' => 'password123',
             'role' => 'perusahaan',
             'company_nama' => 'PT Startup Baru',
+            'nib' => '2234567890111',
+            'industri' => 'Teknologi',
+            'lokasi' => 'Jakarta',
+            'alamat' => 'Jl. Sudirman No. 1',
+            'website' => 'https://startupbaru.example.test',
+            'pic_jabatan' => 'HR Lead',
+            'pic_phone' => '081234567891',
+            'legal_document' => UploadedFile::fake()->create('legal.pdf', 120, 'application/pdf'),
         ])->assertRedirect(route('jobs.index'));
 
         $this->assertSame(1, $admin->fresh()->unreadNotifications()->count());

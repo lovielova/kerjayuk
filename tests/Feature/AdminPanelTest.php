@@ -37,6 +37,7 @@ class AdminPanelTest extends TestCase
 
     public function test_admin_can_verify_or_reject_company_and_unverified_jobs_stay_hidden_until_verified(): void
     {
+        \Illuminate\Support\Facades\Storage::fake('local');
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->post('/register', [
@@ -46,7 +47,14 @@ class AdminPanelTest extends TestCase
             'password_confirmation' => 'password123',
             'role' => 'perusahaan',
             'company_nama' => 'PT Pending Jaya',
+            'nib' => '3234567890111',
+            'industri' => 'Konsultan',
             'lokasi' => 'Jakarta',
+            'alamat' => 'Jl. Thamrin No. 5',
+            'website' => 'https://corp.test',
+            'pic_jabatan' => 'HR Officer',
+            'pic_phone' => '081234567892',
+            'legal_document' => \Illuminate\Http\UploadedFile::fake()->create('nib-pending.pdf', 120, 'application/pdf'),
         ])->assertRedirect(route('jobs.index'));
 
         $companyUser = User::where('email', 'pending@corp.test')->firstOrFail();
