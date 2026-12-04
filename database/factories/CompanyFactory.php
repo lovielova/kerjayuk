@@ -21,8 +21,15 @@ class CompanyFactory extends Factory
         return [
             'user_id' => User::factory()->perusahaan(),
             'nama' => fake()->company(),
+            'nib' => fake()->unique()->numerify('#############'),
             'deskripsi' => fake()->paragraph(),
             'lokasi' => fake()->city(),
+            'alamat' => fake()->address(),
+            'industri' => 'Teknologi Informasi',
+            'website' => 'https://example.com',
+            'pic_nama' => fake()->name(),
+            'pic_jabatan' => 'HR Manager',
+            'pic_phone' => '081234567890',
             'verification_status' => Company::VERIFICATION_VERIFIED,
             'verified_at' => now(),
         ];

@@ -11,12 +11,9 @@ use Illuminate\Http\UploadedFile;
 
 class ApplicationService
 {
-    private const MAX_CV_BYTES = 2048 * 1024;
-
-    private const ALLOWED_PDF_MIMES = [
-        'application/pdf',
-        'application/x-pdf',
-    ];
+    public function __construct(private readonly PdfUploadService $pdfUploadService)
+    {
+    }
 
     /**
      * Submit an application following exact business rule validation order.
@@ -47,45 +44,9 @@ class ApplicationService
             throw new ApplicationRuleException('Anda sudah melamar lowongan ini.', 409);
         }
 
-        // 4. File CV bukan PDF (cek mime dan ekstensi) -> 422
-        if (! $file || ! $file->isValid()) {
-            throw new ApplicationRuleException(
-                'File CV wajib diunggah.',
-                422,
-                ['cv' => ['File CV wajib diunggah.']]
-            );
-        }
-
-        $extension = strtolower($file->getClientOriginalExtension());
-        $mimeType = strtolower((string) $file->getMimeType());
-        $clientMime = strtolower((string) $file->getClientMimeType());
-
-        $isPdfExtension = $extension === 'pdf';
-        $isPdfMime = in_array($mimeType, self::ALLOWED_PDF_MIMES, true)
-            && ($clientMime === '' || in_array($clientMime, self::ALLOWED_PDF_MIMES, true));
-
-        if (! $isPdfExtension || ! $isPdfMime) {
-            throw new ApplicationRuleException(
-                'File CV harus berformat PDF.',
-                422,
-                ['cv' => ['File CV harus berformat PDF.']]
-            );
-        }
-
-        // 5. Ukuran file lebih dari 2 MB (2048 KB) -> 422
-        if ($file->getSize() > self::MAX_CV_BYTES) {
-            throw new ApplicationRuleException(
-                'Ukuran file CV tidak boleh lebih dari 2 MB.',
-                422,
-                ['cv' => ['Ukuran file CV maksimal 2048 KB (2 MB).']]
-            );
-        }
-
-        // 6. Simpan ke disk 'local' (storage/app/private/cv) dan buat lamaran status DIKIRIM
-        $path = $file->store('cv', 'local');
-        if (! is_string($path) || $path === '') {
-            throw new ApplicationRuleException('Gagal menyimpan file CV ke penyimpanan.', 500);
-        }
+        // 4-6. Validasi PDF maks 2 MB & simpan ke disk 'local' (storage/app/private/cv)
+        $stored = $this->pdfUploadService->validateAndStore($file, 'cv', 'cv', 'File CV');
+        $path = $stored['path'];
 
         $application = Application::create([
             'job_id' => $job->id,
