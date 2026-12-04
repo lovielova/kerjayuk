@@ -39,6 +39,8 @@
                 </a>
             </div>
 
+            <p class="auth-note-small">Akun admin dibuat oleh sistem dan tidak tersedia untuk pendaftaran publik.</p>
+
             @if ($errors->any())
                 <div class="alert alert-error" role="alert">
                     <ul class="error-list">

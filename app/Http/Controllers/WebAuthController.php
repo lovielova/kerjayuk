@@ -8,7 +8,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class WebAuthController extends Controller
@@ -19,7 +20,7 @@ class WebAuthController extends Controller
 
     public function showLogin(Request $request): View
     {
-        $selectedRole = in_array($request->query('role'), ['pelamar', 'perusahaan'], true)
+        $selectedRole = in_array($request->query('role'), ['pelamar', 'perusahaan', 'admin'], true)
             ? $request->query('role')
             : old('role');
 
@@ -33,8 +34,19 @@ class WebAuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
-            'role' => ['nullable', 'in:pelamar,perusahaan'],
+            'role' => ['nullable', 'in:pelamar,perusahaan,admin'],
         ]);
+
+        $selectedRole = $validated['role'] ?? null;
+
+        if ($selectedRole === 'admin') {
+            return $this->attemptAdminLogin(
+                $request,
+                $validated['email'],
+                $validated['password'],
+                redirectToDashboard: true
+            );
+        }
 
         $user = User::where('email', $validated['email'])->first();
 
@@ -52,11 +64,10 @@ class WebAuthController extends Controller
 
         if ($user->role === 'admin') {
             return back()
-                ->withErrors(['email' => 'Akun admin harus masuk lewat jalur khusus /admin/login.'])
+                ->withErrors(['email' => 'Akun admin harus masuk lewat jalur Admin.'])
                 ->onlyInput('email');
         }
 
-        $selectedRole = $validated['role'] ?? null;
         if ($selectedRole !== null && $user->role !== $selectedRole) {
             $expectedLabel = $user->role === 'perusahaan' ? 'Perusahaan' : 'Pelamar';
 
@@ -72,9 +83,9 @@ class WebAuthController extends Controller
             ->with('status', 'Berhasil masuk! Selamat datang kembali.');
     }
 
-    public function showAdminLogin(): View
+    public function showAdminLogin(): RedirectResponse
     {
-        return view('auth.admin-login');
+        return redirect()->route('login', ['role' => 'admin']);
     }
 
     public function adminLogin(Request $request): RedirectResponse
@@ -84,24 +95,53 @@ class WebAuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = User::where('email', $validated['email'])->first();
+        return $this->attemptAdminLogin(
+            $request,
+            $validated['email'],
+            $validated['password'],
+            redirectToDashboard: false
+        );
+    }
 
-        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+    private function attemptAdminLogin(
+        Request $request,
+        string $email,
+        string $password,
+        bool $redirectToDashboard
+    ): RedirectResponse {
+        $throttleKey = 'admin-login:'.Str::lower($email).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
             return back()
-                ->withErrors(['email' => 'Email atau password admin tidak sesuai.'])
-                ->onlyInput('email');
+                ->withErrors(['email' => "Terlalu banyak percobaan login admin. Silakan coba lagi dalam {$seconds} detik."])
+                ->onlyInput('email', 'role');
         }
 
-        if ($user->role !== 'admin') {
+        $user = User::where('email', $email)->first();
+
+        if (! $user || $user->role !== 'admin' || ! Hash::check($password, $user->password)) {
+            RateLimiter::hit($throttleKey, 60);
+
             return back()
-                ->withErrors(['email' => 'Halaman ini khusus untuk akun admin.'])
-                ->onlyInput('email');
+                ->withErrors(['email' => 'Email atau password salah.'])
+                ->onlyInput('email', 'role');
         }
 
+        if (! $user->is_active) {
+            return back()
+                ->withErrors(['email' => 'Akun kamu sedang dinonaktifkan oleh admin.'])
+                ->onlyInput('email', 'role');
+        }
+
+        RateLimiter::clear($throttleKey);
         Auth::guard('web')->login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        return redirect()->intended(route('jobs.index'))
+        $target = $redirectToDashboard ? route('admin.dashboard') : route('jobs.index');
+
+        return redirect()->intended($target)
             ->with('status', 'Berhasil masuk sebagai Admin KerjaYuk.');
     }
 

@@ -907,7 +907,49 @@ h1, h2, h3, .brand {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 14px;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
+}
+
+.role-chooser-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.role-card-admin.is-active {
+    background: var(--green-soft);
+    box-shadow: var(--sticker-shadow-plum);
+}
+
+.role-card-badge-admin {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--pink-soft);
+}
+
+.selected-role-banner.is-admin-banner {
+    background: var(--green-soft);
+    border-style: solid;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.admin-shield-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--yellow-soft);
+    border: 1.5px solid var(--plum);
+}
+
+.auth-note-small {
+    margin: 0 0 16px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--plum-muted);
 }
 
 .role-card {
@@ -1313,7 +1355,8 @@ h1, h2, h3, .brand {
     .stats-grid-4,
     .stats-grid-5,
     .pipeline-grid,
-    .settings-grid {
+    .settings-grid,
+    .role-chooser-grid-3 {
         grid-template-columns: 1fr;
     }
 }
