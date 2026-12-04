@@ -82,6 +82,9 @@ class ApplicationService
 
         // 6. Simpan ke disk 'local' (storage/app/private/cv) dan buat lamaran status DIKIRIM
         $path = $file->store('cv', 'local');
+        if (! is_string($path) || $path === '') {
+            throw new ApplicationRuleException('Gagal menyimpan file CV ke penyimpanan.', 500);
+        }
 
         return Application::create([
             'job_id' => $job->id,

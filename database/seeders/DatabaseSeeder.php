@@ -103,6 +103,8 @@ class DatabaseSeeder extends Seeder
             if (! Storage::disk('local')->exists($sampleCvPath)) {
                 Storage::disk('local')->put($sampleCvPath, "%PDF-1.4\n% Sample CV KerjaYuk\n");
             }
+            @chmod(storage_path('app/private/cv'), 0777);
+            @chmod(storage_path('app/private/'.$sampleCvPath), 0666);
 
             Application::firstOrCreate(
                 [
