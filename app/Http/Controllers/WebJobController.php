@@ -21,9 +21,15 @@ class WebJobController extends Controller
             ->latest('id')
             ->get();
 
+        $bookmarkedIds = [];
+        if ($request->user() && $request->user()->role === 'pelamar') {
+            $bookmarkedIds = $request->user()->bookmarkedJobs()->pluck('jobs.id')->all();
+        }
+
         return view('jobs.index', [
             'jobs' => $jobs,
             'filters' => $filters,
+            'bookmarkedIds' => $bookmarkedIds,
         ]);
     }
 
@@ -35,15 +41,18 @@ class WebJobController extends Controller
         $job = Job::with('company')->findOrFail($id);
 
         $existingApplication = null;
+        $isBookmarked = false;
         if ($request->user() && $request->user()->role === 'pelamar') {
             $existingApplication = Application::where('job_id', $job->id)
                 ->where('user_id', $request->user()->id)
                 ->first();
+            $isBookmarked = $request->user()->bookmarkedJobs()->where('job_id', $job->id)->exists();
         }
 
         return view('jobs.show', [
             'job' => $job,
             'existingApplication' => $existingApplication,
+            'isBookmarked' => $isBookmarked,
         ]);
     }
 }

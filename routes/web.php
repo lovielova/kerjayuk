@@ -4,6 +4,7 @@ use App\Http\Controllers\WebApplicationController;
 use App\Http\Controllers\WebAuthController;
 use App\Http\Controllers\WebCompanyController;
 use App\Http\Controllers\WebJobController;
+use App\Http\Controllers\WebPelamarDashboardController;
 use App\Http\Controllers\WebProfileController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/settings/account', [WebProfileController::class, 'destroyAccount'])->name('profile.destroy');
 
     Route::post('/jobs/{id}/apply', [WebApplicationController::class, 'apply'])->name('jobs.apply');
+    Route::post('/jobs/{id}/bookmark', [WebPelamarDashboardController::class, 'toggleBookmark'])->name('jobs.bookmark');
+    Route::get('/pelamar/dashboard', [WebPelamarDashboardController::class, 'dashboard'])->name('pelamar.dashboard');
     Route::get('/my-applications', [WebApplicationController::class, 'myApplications'])->name('applications.my');
     Route::get('/applications/{id}/cv', [WebApplicationController::class, 'downloadCv'])->name('applications.cv');
 

@@ -66,6 +66,16 @@ class Job extends Model
     }
 
     /**
+     * Determine whether an open job will close within the next 3 days.
+     */
+    public function isClosingSoon(): bool
+    {
+        return ! $this->isClosed()
+            && $this->deadline !== null
+            && $this->deadline->lte(now()->addDays(3));
+    }
+
+    /**
      * Filter jobs by location, type, and keyword in title or description.
      *
      * @param  array<string, mixed>  $filters

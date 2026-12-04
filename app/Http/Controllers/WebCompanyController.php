@@ -53,12 +53,29 @@ class WebCompanyController extends Controller
     {
         $company = $this->requireCompany($request);
         $jobs = $company->jobs()->withCount('applications')->latest('id')->get();
+        $jobIds = $jobs->pluck('id')->all();
+
+        $allApps = empty($jobIds)
+            ? collect()
+            : Application::whereIn('job_id', $jobIds)->get();
+
+        $statusCounts = [
+            Application::STATUS_DIKIRIM => $allApps->where('status', Application::STATUS_DIKIRIM)->count(),
+            Application::STATUS_DITINJAU => $allApps->where('status', Application::STATUS_DITINJAU)->count(),
+            Application::STATUS_DITERIMA => $allApps->where('status', Application::STATUS_DITERIMA)->count(),
+            Application::STATUS_DITOLAK => $allApps->where('status', Application::STATUS_DITOLAK)->count(),
+        ];
+
+        $openJobsCount = $jobs->filter(fn (Job $job) => ! $job->isClosed())->count();
 
         return view('company.dashboard', [
             'company' => $company,
             'jobs' => $jobs,
             'totalApplications' => $jobs->sum('applications_count'),
-            'openJobsCount' => $jobs->filter(fn (Job $job) => ! $job->isClosed())->count(),
+            'openJobsCount' => $openJobsCount,
+            'closedJobsCount' => $jobs->count() - $openJobsCount,
+            'newApplicantsCount' => $statusCounts[Application::STATUS_DIKIRIM],
+            'statusCounts' => $statusCounts,
         ]);
     }
 
@@ -141,11 +158,39 @@ class WebCompanyController extends Controller
     public function jobApplications(Request $request, int|string $id): View
     {
         $job = $this->requireOwnedJob($request, $id);
-        $applications = $job->applications()->with('user')->latest('id')->get();
+        $filters = $request->only(['q', 'status']);
+
+        $query = $job->applications()->with('user')->latest('id');
+
+        if (! empty($filters['status'])) {
+            $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['q'])) {
+            $keyword = trim((string) $filters['q']);
+            $query->where(function ($sub) use ($keyword) {
+                $sub->where('pesan', 'like', '%'.$keyword.'%')
+                    ->orWhereHas('user', function ($userQuery) use ($keyword) {
+                        $userQuery->where('name', 'like', '%'.$keyword.'%')
+                            ->orWhere('email', 'like', '%'.$keyword.'%');
+                    });
+            });
+        }
+
+        $applications = $query->get();
+
+        $pipeline = [
+            Application::STATUS_DIKIRIM => $applications->where('status', Application::STATUS_DIKIRIM)->values(),
+            Application::STATUS_DITINJAU => $applications->where('status', Application::STATUS_DITINJAU)->values(),
+            Application::STATUS_DITERIMA => $applications->where('status', Application::STATUS_DITERIMA)->values(),
+            Application::STATUS_DITOLAK => $applications->where('status', Application::STATUS_DITOLAK)->values(),
+        ];
 
         return view('company.applications', [
             'job' => $job,
             'applications' => $applications,
+            'pipeline' => $pipeline,
+            'filters' => $filters,
         ]);
     }
 
