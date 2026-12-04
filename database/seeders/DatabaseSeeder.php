@@ -10,30 +10,36 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Seed the application's database idempotently.
      */
     public function run(): void
     {
-        $companyUser = User::create([
-            'name' => 'HR Tech Nusantara',
-            'email' => 'perusahaan@example.com',
-            'password' => 'password',
-            'role' => 'perusahaan',
-        ]);
+        $companyUser = User::firstOrCreate(
+            ['email' => 'perusahaan@example.com'],
+            [
+                'name' => 'HR Tech Nusantara',
+                'password' => 'password',
+                'role' => 'perusahaan',
+            ]
+        );
 
-        $company = Company::create([
-            'user_id' => $companyUser->id,
-            'nama' => 'PT Tech Nusantara',
-            'deskripsi' => 'Perusahaan teknologi yang membuka kesempatan magang dan kerja paruh waktu untuk mahasiswa.',
-            'lokasi' => 'Jakarta',
-        ]);
+        $company = Company::firstOrCreate(
+            ['user_id' => $companyUser->id],
+            [
+                'nama' => 'PT Tech Nusantara',
+                'deskripsi' => 'Perusahaan teknologi yang membuka kesempatan magang dan kerja paruh waktu untuk mahasiswa.',
+                'lokasi' => 'Jakarta',
+            ]
+        );
 
-        User::create([
-            'name' => 'Budi Mahasiswa',
-            'email' => 'pelamar@example.com',
-            'password' => 'password',
-            'role' => 'pelamar',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'pelamar@example.com'],
+            [
+                'name' => 'Budi Mahasiswa',
+                'password' => 'password',
+                'role' => 'pelamar',
+            ]
+        );
 
         $sampleJobs = [
             [
@@ -74,15 +80,19 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($sampleJobs as $jobData) {
-            Job::create([
-                'company_id' => $company->id,
-                'judul' => $jobData['judul'],
-                'deskripsi' => $jobData['deskripsi'],
-                'lokasi' => $jobData['lokasi'],
-                'tipe' => $jobData['tipe'],
-                'deadline' => $jobData['deadline'],
-                'status' => 'buka',
-            ]);
+            Job::updateOrCreate(
+                [
+                    'company_id' => $company->id,
+                    'judul' => $jobData['judul'],
+                ],
+                [
+                    'deskripsi' => $jobData['deskripsi'],
+                    'lokasi' => $jobData['lokasi'],
+                    'tipe' => $jobData['tipe'],
+                    'deadline' => $jobData['deadline'],
+                    'status' => 'buka',
+                ]
+            );
         }
     }
 }
