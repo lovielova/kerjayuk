@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\Company;
 use App\Models\CompanyVerificationEvent;
 use App\Models\Job;
+use App\Models\JobReport;
 use App\Models\User;
 use App\Notifications\KerjaYukNotification;
 use App\Services\CompanyVerificationChecklistService;
@@ -538,6 +539,20 @@ class WebAdminController extends Controller
             $detail
         );
 
+        if ($job->company?->user) {
+            $notifTitle = match ($validated['action']) {
+                'hide' => 'Lowongan Disembunyikan Admin',
+                'unhide' => 'Lowongan Dipulihkan Admin',
+                default => 'Lowongan Ditutup Paksa Admin',
+            };
+            $job->company->user->notify(new KerjaYukNotification(
+                title: $notifTitle,
+                message: $detail,
+                url: route('company.dashboard', [], false),
+                category: 'moderation',
+            ));
+        }
+
         return back()->with('status', 'Moderasi lowongan berhasil diterapkan.');
     }
 
@@ -545,7 +560,95 @@ class WebAdminController extends Controller
     {
         $this->requireAdmin($request);
 
-        return view('admin.reports');
+        $status = (string) $request->query('status', 'all');
+        $allowedStatuses = ['all', JobReport::STATUS_BARU, JobReport::STATUS_DITINJAU, JobReport::STATUS_SELESAI];
+        if (! in_array($status, $allowedStatuses, true)) {
+            $status = 'all';
+        }
+
+        $counts = [
+            'all' => JobReport::count(),
+            JobReport::STATUS_BARU => JobReport::where('status', JobReport::STATUS_BARU)->count(),
+            JobReport::STATUS_DITINJAU => JobReport::where('status', JobReport::STATUS_DITINJAU)->count(),
+            JobReport::STATUS_SELESAI => JobReport::where('status', JobReport::STATUS_SELESAI)->count(),
+        ];
+
+        $reports = JobReport::with(['job.company', 'reporter', 'resolver'])
+            ->when($status !== 'all', fn ($b) => $b->where('status', $status))
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('admin.reports', [
+            'reports' => $reports,
+            'status' => $status,
+            'counts' => $counts,
+        ]);
+    }
+
+    public function resolveReport(Request $request, int|string $id): RedirectResponse
+    {
+        $admin = $this->requireAdmin($request);
+        $report = JobReport::with(['job.company.user', 'reporter'])->findOrFail($id);
+
+        $validated = $request->validate([
+            'action' => ['required', 'in:review,hide_job,force_close_job,resolve'],
+            'admin_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $action = $validated['action'];
+        $notes = trim((string) ($validated['admin_notes'] ?? ''));
+        $job = $report->job;
+
+        if ($action === 'review') {
+            $report->update([
+                'status' => JobReport::STATUS_DITINJAU,
+                'admin_notes' => $notes !== '' ? $notes : $report->admin_notes,
+            ]);
+            $logDetail = "Menandai laporan #{$report->id} sebagai Ditinjau.";
+        } else {
+            if ($job && $action === 'hide_job') {
+                $job->update([
+                    'is_hidden' => true,
+                    'moderation_reason' => $notes !== '' ? $notes : 'Disembunyikan berdasarkan laporan pelamar.',
+                ]);
+                $logDetail = "Menyembunyikan lowongan '{$job->judul}' dari laporan #{$report->id}.";
+            } elseif ($job && $action === 'force_close_job') {
+                $job->update([
+                    'status' => 'tutup',
+                    'moderation_reason' => $notes !== '' ? $notes : 'Ditutup paksa berdasarkan laporan pelamar.',
+                ]);
+                $logDetail = "Menutup paksa lowongan '{$job->judul}' dari laporan #{$report->id}.";
+            } else {
+                $logDetail = "Menyelesaikan laporan #{$report->id}".($notes !== '' ? " ({$notes})" : '').'.';
+            }
+
+            $report->update([
+                'status' => JobReport::STATUS_SELESAI,
+                'admin_notes' => $notes !== '' ? $notes : $report->admin_notes,
+                'resolved_by' => $admin->id,
+                'resolved_at' => now(),
+            ]);
+
+            if ($job && $job->company?->user && in_array($action, ['hide_job', 'force_close_job'], true)) {
+                $job->company->user->notify(new KerjaYukNotification(
+                    title: 'Tindak Lanjut Laporan Lowongan',
+                    message: $logDetail,
+                    url: route('company.dashboard', [], false),
+                    category: 'moderation',
+                ));
+            }
+        }
+
+        AdminActivityLog::record(
+            $admin,
+            'report_'.$action,
+            JobReport::class,
+            $report->id,
+            $logDetail
+        );
+
+        return back()->with('status', 'Laporan lowongan berhasil diproses.');
     }
 
     public function logs(Request $request): View

@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/settings/account', [WebProfileController::class, 'destroyAccount'])->name('profile.destroy');
 
     Route::post('/jobs/{id}/apply', [WebApplicationController::class, 'apply'])->name('jobs.apply');
+    Route::post('/jobs/{id}/report', [WebJobController::class, 'report'])->name('jobs.report');
     Route::post('/jobs/{id}/bookmark', [WebPelamarDashboardController::class, 'toggleBookmark'])->name('jobs.bookmark');
     Route::get('/pelamar/dashboard', [WebPelamarDashboardController::class, 'dashboard'])->name('pelamar.dashboard');
     Route::get('/my-applications', [WebApplicationController::class, 'myApplications'])->name('applications.my');
@@ -81,6 +82,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/jobs', [WebAdminController::class, 'jobs'])->name('jobs.index');
         Route::patch('/jobs/{id}/moderate', [WebAdminController::class, 'moderateJob'])->name('jobs.moderate');
         Route::get('/reports', [WebAdminController::class, 'reports'])->name('reports.index');
+        Route::post('/reports/{id}/resolve', [WebAdminController::class, 'resolveReport'])->name('reports.resolve');
         Route::get('/logs', [WebAdminController::class, 'logs'])->name('logs.index');
         Route::get('/settings', [WebAdminController::class, 'editSettings'])->name('settings.edit');
         Route::put('/settings/profile', [WebAdminController::class, 'updateSettingsProfile'])->name('settings.profile');

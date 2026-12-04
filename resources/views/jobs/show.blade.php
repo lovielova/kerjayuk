@@ -154,6 +154,38 @@
                     </details>
                 @endif
             </section>
+
+            @if (auth()->check() && auth()->user()->role === 'pelamar')
+                <section class="card apply-card" style="margin-top: 16px;">
+                    <h3 style="margin: 0 0 8px; font-size: 1rem;">Ada masalah dengan lowongan ini?</h3>
+                    @if ($existingReport)
+                        <p class="apply-text" style="margin: 0;">
+                            Kamu sudah melaporkan lowongan ini. Status:
+                            <span class="badge badge-pending">{{ $existingReport->statusLabel() }}</span>
+                        </p>
+                    @else
+                        <details class="apply-details">
+                            <summary class="btn btn-outline btn-sm btn-block">Laporkan Lowongan</summary>
+                            <form method="POST" action="{{ route('jobs.report', $job->id) }}" class="stack-form apply-form-inner">
+                                @csrf
+                                <div class="field">
+                                    <label for="report_reason">Alasan Pelaporan</label>
+                                    <select id="report_reason" name="reason" required>
+                                        @foreach (\App\Models\JobReport::REASONS as $key => $label)
+                                            <option value="{{ $key }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="report_description">Keterangan Tambahan (opsional)</label>
+                                    <textarea id="report_description" name="description" rows="2" placeholder="Jelaskan detail dugaan pelanggaran..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-danger btn-sm btn-block">Kirim Laporan</button>
+                            </form>
+                        </details>
+                    @endif
+                </section>
+            @endif
         </aside>
     </div>
 @endsection
