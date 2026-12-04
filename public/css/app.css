@@ -714,6 +714,77 @@ h1, h2, h3, .brand {
     font-weight: 800;
 }
 
+.role-chooser-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.role-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    border-radius: 20px;
+    border: 2px solid var(--plum);
+    background: var(--surface);
+    color: var(--plum);
+    text-decoration: none;
+    box-shadow: var(--sticker-shadow);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.18s ease;
+}
+
+.role-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--plum);
+}
+
+.role-card-pelamar.is-active {
+    background: var(--pink-soft);
+    box-shadow: var(--sticker-shadow-plum);
+}
+
+.role-card-perusahaan.is-active {
+    background: var(--yellow-soft);
+    box-shadow: var(--sticker-shadow-plum);
+}
+
+.role-card-badge {
+    align-self: flex-start;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--plum);
+    background: var(--green-soft);
+    font-size: 0.74rem;
+    font-weight: 800;
+}
+
+.role-card strong {
+    font-family: "Fredoka", sans-serif;
+    font-size: 1.15rem;
+}
+
+.role-card span:last-child {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--plum-muted);
+}
+
+.selected-role-banner {
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--surface-soft);
+    border: 2px dashed var(--plum);
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 14px;
+}
+
+.is-hidden {
+    display: none !important;
+}
+
 /* Detail Page */
 .back-row {
     margin-bottom: 16px;
@@ -1008,7 +1079,8 @@ h1, h2, h3, .brand {
     .filter-form,
     .jobs-grid,
     .detail-meta-strip,
-    .form-row-2 {
+    .form-row-2,
+    .role-chooser-grid {
         grid-template-columns: 1fr;
     }
 
