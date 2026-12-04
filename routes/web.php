@@ -13,6 +13,8 @@ Route::get('/jobs/{id}', [WebJobController::class, 'show'])->name('jobs.show');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [WebAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [WebAuthController::class, 'login']);
+    Route::get('/admin/login', [WebAuthController::class, 'showAdminLogin'])->name('admin.login');
+    Route::post('/admin/login', [WebAuthController::class, 'adminLogin'])->name('admin.login.submit');
     Route::get('/register', [WebAuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [WebAuthController::class, 'register']);
 });
