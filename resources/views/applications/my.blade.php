@@ -8,7 +8,10 @@
             <span class="hero-badge">&#10022; Pantau Progresmu</span>
             <h1 style="margin: 0;">Lamaran Saya</h1>
         </div>
-        <a href="{{ route('jobs.index') }}" class="btn btn-secondary">Cari Lowongan Lain</a>
+        <div class="dashboard-actions">
+            <a href="{{ route('pelamar.dashboard') }}" class="btn btn-secondary">Dashboard Pelamar</a>
+            <a href="{{ route('jobs.index') }}" class="btn btn-primary">Cari Lowongan Lain</a>
+        </div>
     </div>
 
     @if ($applications->isEmpty())
@@ -46,6 +49,22 @@
                         <div class="meta">
                             <span class="meta-item">Lokasi: {{ $application->job?->lokasi ?? '-' }}</span>
                             <span class="meta-item">Dikirim: {{ $application->created_at->format('d M Y H:i') }}</span>
+                        </div>
+
+                        @php
+                            $step = match ($application->status) {
+                                \App\Models\Application::STATUS_DIKIRIM => 1,
+                                \App\Models\Application::STATUS_DITINJAU => 2,
+                                \App\Models\Application::STATUS_DITERIMA, \App\Models\Application::STATUS_DITOLAK => 3,
+                                default => 1,
+                            };
+                        @endphp
+                        <div class="status-timeline" style="margin-bottom: 12px;">
+                            <span class="timeline-step {{ $step >= 1 ? 'is-done' : '' }}">1. Dikirim</span>
+                            <span class="timeline-step {{ $step >= 2 ? 'is-done' : '' }}">2. Ditinjau</span>
+                            <span class="timeline-step {{ $step >= 3 ? ($application->status === 'DITOLAK' ? 'is-rejected' : 'is-done') : '' }}">
+                                3. {{ $application->status === 'DITOLAK' ? 'Ditolak' : 'Diterima' }}
+                            </span>
                         </div>
 
                         @if ($application->pesan)

@@ -15,31 +15,53 @@
     </div>
 
     <section class="card" style="margin-bottom: 20px;">
-        <div class="job-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div class="company-avatar company-avatar-lg" aria-hidden="true">
+                {{ strtoupper(mb_substr($company->nama, 0, 1)) }}
+            </div>
             <div>
                 <h2 style="margin: 0 0 4px;">{{ $company->nama }}</h2>
-                <p class="company-name" style="margin: 0 0 8px;">Lokasi: {{ $company->lokasi }}</p>
-                @if ($company->deskripsi)
-                    <p class="description">{{ $company->deskripsi }}</p>
-                @else
-                    <p class="description">Belum ada deskripsi perusahaan. Tambahkan deskripsi agar mahasiswa makin kenal dengan tim kamu!</p>
-                @endif
+                <p class="company-name" style="margin: 0 0 6px;">Lokasi: {{ $company->lokasi }}</p>
+                <p class="description" style="margin: 0;">{{ $company->deskripsi ?: 'Belum ada deskripsi perusahaan.' }}</p>
             </div>
         </div>
     </section>
 
-    <section class="stats-grid" aria-label="Ringkasan lowongan">
+    <section class="stats-grid stats-grid-4" aria-label="Ringkasan statistik rekrutmen">
         <div class="stat-card">
-            <div class="stat-label">Total Lowongan</div>
-            <div class="stat-value">{{ $jobs->count() }}</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-label">Lowongan Aktif (Buka)</div>
+            <div class="stat-label">Lowongan Aktif</div>
             <div class="stat-value">{{ $openJobsCount }}</div>
         </div>
         <div class="stat-card">
-            <div class="stat-label">Total Pelamar Masuk</div>
+            <div class="stat-label">Lowongan Tutup</div>
+            <div class="stat-value">{{ $closedJobsCount }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Pelamar</div>
             <div class="stat-value">{{ $totalApplications }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Pelamar Baru (Dikirim)</div>
+            <div class="stat-value">{{ $newApplicantsCount }}</div>
+        </div>
+    </section>
+
+    <section class="stats-grid stats-grid-4" style="margin-top: -8px;" aria-label="Statistik pelamar per status">
+        <div class="stat-card">
+            <div class="stat-label">Status Dikirim</div>
+            <div class="stat-value">{{ $statusCounts[\App\Models\Application::STATUS_DIKIRIM] }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Status Ditinjau</div>
+            <div class="stat-value">{{ $statusCounts[\App\Models\Application::STATUS_DITINJAU] }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Status Diterima</div>
+            <div class="stat-value">{{ $statusCounts[\App\Models\Application::STATUS_DITERIMA] }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Status Ditolak</div>
+            <div class="stat-value">{{ $statusCounts[\App\Models\Application::STATUS_DITOLAK] }}</div>
         </div>
     </section>
 
@@ -62,7 +84,7 @@
                             <th>Judul Lowongan</th>
                             <th>Tipe &amp; Lokasi</th>
                             <th>Deadline &amp; Status</th>
-                            <th>Pelamar</th>
+                            <th>Pipeline Pelamar</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
@@ -82,11 +104,14 @@
                                     <span class="badge {{ $job->status === 'buka' ? 'badge-open' : 'badge-closed' }}">
                                         {{ $job->status === 'buka' ? 'Buka' : 'Tutup' }}
                                     </span>
+                                    @if ($job->isClosingSoon())
+                                        <span class="badge badge-soon">Segera Tutup</span>
+                                    @endif
                                     <div style="margin-top: 4px;">{{ $job->deadline->format('d M Y H:i') }}</div>
                                 </td>
                                 <td>
                                     <a href="{{ route('company.jobs.applications', $job->id) }}" class="btn btn-outline btn-sm">
-                                        Lihat Pelamar ({{ $job->applications_count }})
+                                        Pipeline ({{ $job->applications_count }})
                                     </a>
                                 </td>
                                 <td>

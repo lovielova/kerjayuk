@@ -18,6 +18,9 @@
                         <span class="badge {{ $job->status === 'buka' ? 'badge-open' : 'badge-closed' }}">
                             {{ $job->status === 'buka' ? 'Buka' : 'Tutup' }}
                         </span>
+                        @if ($job->isClosingSoon())
+                            <span class="badge badge-soon">Segera Tutup</span>
+                        @endif
                     </div>
                     <h1 class="detail-title">{{ $job->judul }}</h1>
                     <p class="detail-company">

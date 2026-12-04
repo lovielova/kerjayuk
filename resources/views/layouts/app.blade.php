@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body class="role-{{ auth()->check() ? auth()->user()->role : 'guest' }}">
     <header class="site-header">
         <div class="container navbar">
             <a class="brand" href="{{ route('jobs.index') }}">
@@ -22,24 +22,27 @@
             </a>
 
             <nav class="nav-links" aria-label="Navigasi utama">
-                <a class="nav-link" href="{{ route('jobs.index') }}">Lowongan</a>
-
                 @auth
                     @if (auth()->user()->role === 'pelamar')
-                        @if (\Illuminate\Support\Facades\Route::has('applications.my'))
-                            <a class="nav-link" href="{{ route('applications.my') }}">Lamaran Saya</a>
-                        @endif
+                        <a class="nav-link" href="{{ route('pelamar.dashboard') }}">Dashboard</a>
+                        <a class="nav-link" href="{{ route('jobs.index') }}">Lowongan</a>
+                        <a class="nav-link" href="{{ route('applications.my') }}">Lamaran Saya</a>
                     @elseif (auth()->user()->role === 'perusahaan')
-                        @if (\Illuminate\Support\Facades\Route::has('company.dashboard'))
-                            <a class="nav-link" href="{{ route('company.dashboard') }}">Dashboard Perusahaan</a>
+                        <a class="nav-link" href="{{ route('company.dashboard') }}">Dashboard Perusahaan</a>
+                        <a class="nav-link" href="{{ route('company.jobs.create') }}">Buat Lowongan</a>
+                        <a class="nav-link" href="{{ route('jobs.index') }}">Lowongan Publik</a>
+                    @elseif (auth()->user()->role === 'admin')
+                        @if (\Illuminate\Support\Facades\Route::has('admin.dashboard'))
+                            <a class="nav-link" href="{{ route('admin.dashboard') }}">Panel Admin</a>
                         @endif
+                        <a class="nav-link" href="{{ route('jobs.index') }}">Lowongan Publik</a>
                     @endif
 
                     <a class="nav-link" href="{{ route('profile.edit') }}">Profil &amp; Pengaturan</a>
 
                     <span class="nav-user-pill">
                         {{ auth()->user()->name }}
-                        <span class="role-chip">{{ auth()->user()->role === 'perusahaan' ? 'Perusahaan' : 'Pelamar' }}</span>
+                        <span class="role-chip">{{ ucfirst(auth()->user()->role) }}</span>
                     </span>
 
                     <form method="POST" action="{{ route('logout') }}" class="inline-form">
@@ -47,6 +50,7 @@
                         <button type="submit" class="btn btn-secondary btn-sm">Keluar</button>
                     </form>
                 @else
+                    <a class="nav-link" href="{{ route('jobs.index') }}">Lowongan</a>
                     <a class="nav-link" href="{{ route('login') }}">Masuk</a>
                     <a class="btn btn-primary btn-sm" href="{{ route('register') }}">Daftar</a>
                 @endauth

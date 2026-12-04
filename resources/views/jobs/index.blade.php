@@ -101,6 +101,9 @@
                             <span class="badge {{ $job->status === 'buka' ? 'badge-open' : 'badge-closed' }}">
                                 {{ $job->status === 'buka' ? 'Buka' : 'Tutup' }}
                             </span>
+                            @if ($job->isClosingSoon())
+                                <span class="badge badge-soon">Segera Tutup</span>
+                            @endif
                         </div>
                     </div>
 
@@ -133,7 +136,15 @@
                     </div>
 
                     <div class="job-card-footer">
-                        <a href="{{ route('jobs.show', $job->id) }}" class="btn btn-outline">Lihat Detail &rarr;</a>
+                        @if (auth()->check() && auth()->user()->role === 'pelamar')
+                            <form method="POST" action="{{ route('jobs.bookmark', $job->id) }}" class="inline-form">
+                                @csrf
+                                <button type="submit" class="btn btn-sm {{ in_array($job->id, $bookmarkedIds ?? [], true) ? 'btn-secondary' : 'btn-outline' }}">
+                                    {{ in_array($job->id, $bookmarkedIds ?? [], true) ? 'Tersimpan ★' : 'Simpan ☆' }}
+                                </button>
+                            </form>
+                        @endif
+                        <a href="{{ route('jobs.show', $job->id) }}" class="btn btn-outline btn-sm">Lihat Detail &rarr;</a>
                     </div>
                 </article>
             @endforeach
