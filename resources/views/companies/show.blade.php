@@ -41,8 +41,8 @@
             <div class="detail-meta-box">
                 <span class="meta-label">Website</span>
                 <span class="meta-value">
-                    @if ($company->website)
-                        <a href="{{ $company->website }}" target="_blank" rel="noopener noreferrer">{{ $company->website }}</a>
+                    @if ($safeWebsite = \App\Models\Company::safeUrl($company->website))
+                        <a href="{{ $safeWebsite }}" target="_blank" rel="noopener noreferrer">{{ $safeWebsite }}</a>
                     @else
                         -
                     @endif

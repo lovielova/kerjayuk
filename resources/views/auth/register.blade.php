@@ -65,6 +65,7 @@
                 <form
                     method="POST"
                     action="{{ route('register') }}"
+                    enctype="multipart/form-data"
                     class="stack-form {{ $activeRole ? '' : 'is-hidden' }}"
                     data-auth-form
                 >
@@ -98,28 +99,155 @@
                     </div>
 
                     <div class="company-fields-box {{ $activeRole === 'perusahaan' ? '' : 'is-hidden' }}" data-company-fields>
-                        <p class="company-fields-title">Profil Perusahaan</p>
+                        <p class="company-fields-title">Data Verifikasi &amp; Legalitas Perusahaan</p>
                         <div class="stack-form">
-                            <div class="field">
-                                <label for="company_nama">Nama Perusahaan</label>
-                                <input
-                                    id="company_nama"
-                                    type="text"
-                                    name="company_nama"
-                                    value="{{ old('company_nama') }}"
-                                    placeholder="Contoh: Studio Kreatif Nusantara"
-                                    {{ $activeRole === 'perusahaan' ? 'required' : '' }}
-                                >
+                            <div class="form-row-2">
+                                <div class="field">
+                                    <label for="company_nama">Nama Perusahaan *</label>
+                                    <input
+                                        id="company_nama"
+                                        type="text"
+                                        name="company_nama"
+                                        value="{{ old('company_nama') }}"
+                                        placeholder="Contoh: PT Studio Kreatif Nusantara"
+                                        data-company-required
+                                        {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                    >
+                                </div>
+
+                                <div class="field">
+                                    <label for="nib">NIB (13 Digit Angka) *</label>
+                                    <input
+                                        id="nib"
+                                        type="text"
+                                        name="nib"
+                                        value="{{ old('nib') }}"
+                                        inputmode="numeric"
+                                        maxlength="13"
+                                        placeholder="1234567890123"
+                                        data-company-required
+                                        {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="field">
+                                    <label for="industri">Industri *</label>
+                                    <input
+                                        id="industri"
+                                        type="text"
+                                        name="industri"
+                                        value="{{ old('industri') }}"
+                                        placeholder="Contoh: Teknologi Informasi"
+                                        data-company-required
+                                        {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                    >
+                                </div>
+
+                                <div class="field">
+                                    <label for="lokasi">Kota / Lokasi *</label>
+                                    <input
+                                        id="lokasi"
+                                        type="text"
+                                        name="lokasi"
+                                        value="{{ old('lokasi') }}"
+                                        placeholder="Contoh: Bandung"
+                                        data-company-required
+                                        {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                    >
+                                </div>
                             </div>
 
                             <div class="field">
-                                <label for="lokasi">Lokasi Perusahaan (opsional)</label>
+                                <label for="alamat">Alamat Lengkap Kantor *</label>
+                                <textarea
+                                    id="alamat"
+                                    name="alamat"
+                                    rows="2"
+                                    placeholder="Jl. Merdeka No. 10, Bandung"
+                                    data-company-required
+                                    {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                >{{ old('alamat') }}</textarea>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="field">
+                                    <label for="website">Website Resmi (http/https) *</label>
+                                    <input
+                                        id="website"
+                                        type="url"
+                                        name="website"
+                                        value="{{ old('website') }}"
+                                        placeholder="https://perusahaan.co.id"
+                                        data-company-required
+                                        {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                    >
+                                </div>
+
+                                <div class="field">
+                                    <label for="linkedin_url">LinkedIn / Media Sosial (opsional)</label>
+                                    <input
+                                        id="linkedin_url"
+                                        type="url"
+                                        name="linkedin_url"
+                                        value="{{ old('linkedin_url') }}"
+                                        placeholder="https://linkedin.com/company/..."
+                                        data-company-optional
+                                        {{ $activeRole === 'perusahaan' ? '' : 'disabled' }}
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="form-row-2">
+                                <div class="field">
+                                    <label for="pic_jabatan">Jabatan PIC *</label>
+                                    <input
+                                        id="pic_jabatan"
+                                        type="text"
+                                        name="pic_jabatan"
+                                        value="{{ old('pic_jabatan') }}"
+                                        placeholder="Contoh: HR Manager / Founder"
+                                        data-company-required
+                                        {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                    >
+                                </div>
+
+                                <div class="field">
+                                    <label for="pic_phone">Nomor Telepon PIC *</label>
+                                    <input
+                                        id="pic_phone"
+                                        type="text"
+                                        name="pic_phone"
+                                        value="{{ old('pic_phone') }}"
+                                        placeholder="081234567890"
+                                        data-company-required
+                                        {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="deskripsi">Deskripsi Singkat Perusahaan (opsional)</label>
+                                <textarea
+                                    id="deskripsi"
+                                    name="deskripsi"
+                                    rows="2"
+                                    placeholder="Ceritakan bidang usaha dan program magang perusahaan..."
+                                    data-company-optional
+                                    {{ $activeRole === 'perusahaan' ? '' : 'disabled' }}
+                                >{{ old('deskripsi') }}</textarea>
+                            </div>
+
+                            <div class="field">
+                                <label for="legal_document">Dokumen Legalitas (NIB / Akta / Surat Tugas, PDF maks 2 MB) *</label>
                                 <input
-                                    id="lokasi"
-                                    type="text"
-                                    name="lokasi"
-                                    value="{{ old('lokasi') }}"
-                                    placeholder="Contoh: Bandung"
+                                    id="legal_document"
+                                    type="file"
+                                    name="legal_document"
+                                    accept=".pdf,application/pdf"
+                                    data-company-required
+                                    {{ $activeRole === 'perusahaan' ? 'required' : 'disabled' }}
                                 >
                             </div>
                         </div>
@@ -168,11 +296,27 @@
             var form = document.querySelector('[data-auth-form]');
             var roleInput = document.querySelector('[data-role-input]');
             var companyFields = document.querySelector('[data-company-fields]');
-            var companyNameInput = document.getElementById('company_nama');
+            var companyRequiredInputs = document.querySelectorAll('[data-company-required]');
+            var companyOptionalInputs = document.querySelectorAll('[data-company-optional]');
             var namaLabel = document.querySelector('[data-nama-label]');
             var banner = document.querySelector('[data-role-banner]');
             var submitBtn = document.querySelector('[data-submit-btn]');
             if (!chooser || !form || !roleInput) return;
+
+            function syncCompanyFieldState(isCompany) {
+                if (companyFields) {
+                    companyFields.classList.toggle('is-hidden', !isCompany);
+                }
+                companyRequiredInputs.forEach(function (el) {
+                    el.disabled = !isCompany;
+                    el.required = isCompany;
+                });
+                companyOptionalInputs.forEach(function (el) {
+                    el.disabled = !isCompany;
+                });
+            }
+
+            syncCompanyFieldState(roleInput.value === 'perusahaan');
 
             chooser.querySelectorAll('[data-role-option]').forEach(function (card) {
                 card.addEventListener('click', function (e) {
@@ -183,12 +327,7 @@
                     });
                     roleInput.value = role;
                     form.classList.remove('is-hidden');
-                    if (companyFields) {
-                        companyFields.classList.toggle('is-hidden', role !== 'perusahaan');
-                    }
-                    if (companyNameInput) {
-                        companyNameInput.required = (role === 'perusahaan');
-                    }
+                    syncCompanyFieldState(role === 'perusahaan');
                     if (namaLabel) {
                         namaLabel.textContent = role === 'perusahaan' ? 'Nama PIC' : 'Nama Lengkap';
                     }

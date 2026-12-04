@@ -153,7 +153,7 @@
                 <h2 class="section-heading">Profil Perusahaan</h2>
                 <a href="{{ route('companies.show', $company->id) }}" class="btn btn-outline btn-sm">Lihat Halaman Publik</a>
             </div>
-            <form method="POST" action="{{ route('profile.company.update') }}" class="stack-form">
+            <form method="POST" action="{{ route('profile.company.update') }}" enctype="multipart/form-data" class="stack-form">
                 @csrf
                 @method('PUT')
 
@@ -164,15 +164,56 @@
                     </div>
 
                     <div class="field">
-                        <label for="lokasi">Lokasi</label>
-                        <input id="lokasi" type="text" name="lokasi" value="{{ old('lokasi', $company->lokasi) }}" required>
+                        <label for="nib">NIB (13 Digit)</label>
+                        <input id="nib" type="text" name="nib" value="{{ old('nib', $company->nib) }}" maxlength="13" placeholder="1234567890123">
                     </div>
                 </div>
 
                 <div class="form-row-2">
                     <div class="field">
+                        <label for="lokasi">Kota / Lokasi</label>
+                        <input id="lokasi" type="text" name="lokasi" value="{{ old('lokasi', $company->lokasi) }}" required>
+                    </div>
+
+                    <div class="field">
                         <label for="industri">Industri</label>
                         <input id="industri" type="text" name="industri" value="{{ old('industri', $company->industri) }}" placeholder="Contoh: Teknologi Informasi">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="alamat">Alamat Lengkap Kantor</label>
+                    <input id="alamat" type="text" name="alamat" value="{{ old('alamat', $company->alamat) }}" placeholder="Jl. Sudirman Kav. 10">
+                </div>
+
+                <div class="form-row-2">
+                    <div class="field">
+                        <label for="website">Website (URL http/https)</label>
+                        <input id="website" type="url" name="website" value="{{ old('website', $company->website) }}" placeholder="https://perusahaan.co.id">
+                    </div>
+
+                    <div class="field">
+                        <label for="linkedin_url">LinkedIn / Media Sosial</label>
+                        <input id="linkedin_url" type="url" name="linkedin_url" value="{{ old('linkedin_url', $company->linkedin_url) }}" placeholder="https://linkedin.com/company/...">
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="field">
+                        <label for="pic_nama">Nama PIC</label>
+                        <input id="pic_nama" type="text" name="pic_nama" value="{{ old('pic_nama', $company->pic_nama ?: $user->name) }}">
+                    </div>
+
+                    <div class="field">
+                        <label for="pic_jabatan">Jabatan PIC</label>
+                        <input id="pic_jabatan" type="text" name="pic_jabatan" value="{{ old('pic_jabatan', $company->pic_jabatan) }}">
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="field">
+                        <label for="pic_phone">Telepon PIC</label>
+                        <input id="pic_phone" type="text" name="pic_phone" value="{{ old('pic_phone', $company->pic_phone) }}">
                     </div>
 
                     <div class="field">
@@ -181,21 +222,27 @@
                     </div>
                 </div>
 
-                <div class="form-row-2">
-                    <div class="field">
-                        <label for="website">Website (URL)</label>
-                        <input id="website" type="url" name="website" value="{{ old('website', $company->website) }}" placeholder="https://perusahaan.co.id">
-                    </div>
-
-                    <div class="field">
-                        <label for="kontak">Kontak Rekrutmen</label>
-                        <input id="kontak" type="text" name="kontak" value="{{ old('kontak', $company->kontak) }}" placeholder="Email HR / WhatsApp kantor">
-                    </div>
+                <div class="field">
+                    <label for="kontak">Kontak Rekrutmen</label>
+                    <input id="kontak" type="text" name="kontak" value="{{ old('kontak', $company->kontak) }}" placeholder="Email HR / WhatsApp kantor">
                 </div>
 
                 <div class="field">
                     <label for="deskripsi">Deskripsi Perusahaan</label>
                     <textarea id="deskripsi" name="deskripsi">{{ old('deskripsi', $company->deskripsi) }}</textarea>
+                </div>
+
+                <div class="field">
+                    <label for="legal_document">Unggah Dokumen Legalitas Baru (PDF maks 2 MB, opsional)</label>
+                    <input id="legal_document" type="file" name="legal_document" accept=".pdf,application/pdf">
+                    @if ($company->documents->isNotEmpty())
+                        <small style="color: var(--plum-muted);">
+                            Dokumen tersimpan ({{ $company->documents->count() }}):
+                            <a href="{{ route('company.documents.download', $company->documents->first()->id) }}">
+                                {{ $company->documents->first()->original_name }}
+                            </a>
+                        </small>
+                    @endif
                 </div>
 
                 <div>

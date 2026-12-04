@@ -31,9 +31,11 @@ Portal lowongan magang dan kerja paruh waktu untuk mahasiswa Indonesia.
 
 | Role | Email | Password Demo | Jalur Masuk |
 |---|---|---|---|
-| `admin` | `admin@example.com` | `password` (atau `ADMIN_PASSWORD`) | `/admin/login` |
+| `admin` | `admin@example.com` | `password` (atau `ADMIN_PASSWORD`) | `/login?role=admin` atau `/admin/login` |
 | `perusahaan` | `perusahaan@example.com` | `password` | `/login` (pilih Aku Perusahaan) |
 | `pelamar` | `pelamar@example.com` | `password` | `/login` (pilih Aku Pelamar) |
+
+`DatabaseSeeder` otomatis memanggil `AdminSeeder` dan membuat akun contoh tambahan untuk status verifikasi perusahaan (`pending`, `revision`, `rejected`) secara *idempotent* tanpa menulis file fisik ke folder `storage/`.
 
 ## Menjalankan Pengujian
 Jalankan seluruh unit/feature test via Docker:

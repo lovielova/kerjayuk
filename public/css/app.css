@@ -647,6 +647,26 @@ h1, h2, h3, .brand {
     color: var(--rose-dark);
 }
 
+.badge-revision {
+    background: #ffe8c2;
+    color: #7c3d00;
+}
+
+.timeline-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.timeline-item {
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--surface-soft);
+    border: 1.5px solid var(--border);
+}
+
 .stats-grid-4 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
