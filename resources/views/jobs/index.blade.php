@@ -1,9 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'KerjaYuk - Daftar Lowongan')
+@section('title', 'KerjaYuk - Portal Magang & Kerja Paruh Waktu Mahasiswa')
 
 @section('content')
-    <section class="card">
+    <section class="hero">
+        <div class="hero-content">
+            <span class="hero-badge">Fresh untuk Mahasiswa &amp; Fresh Graduate</span>
+            <h1 class="hero-title">Cari magang &amp; kerja paruh waktu yang pas sama jadwal kuliahmu.</h1>
+            <p class="hero-subtitle">
+                Bangun pengalaman kerja nyata sejak dini bareng tim yang suportif, lokasi fleksibel, dan peluang karier yang relevan.
+            </p>
+            <div class="hero-highlights">
+                <span class="highlight-chip chip-pink">Magang Terarah</span>
+                <span class="highlight-chip chip-yellow">Paruh Waktu Fleksibel</span>
+                <span class="highlight-chip chip-green">Ramah Mahasiswa</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="filter-card" aria-label="Filter lowongan">
         <form method="GET" action="{{ route('jobs.index') }}" class="filter-form">
             <div class="field">
                 <label for="q">Kata Kunci</label>
@@ -12,7 +27,7 @@
                     type="text"
                     name="q"
                     value="{{ $filters['q'] ?? '' }}"
-                    placeholder="Contoh: Backend, Desain..."
+                    placeholder="Contoh: Backend, Desain, Konten..."
                 >
             </div>
 
@@ -37,43 +52,80 @@
             </div>
 
             <div class="actions">
-                <button type="submit" class="btn btn-primary">Filter</button>
+                <button type="submit" class="btn btn-primary">Cari Lowongan</button>
                 <a href="{{ route('jobs.index') }}" class="btn btn-secondary">Reset</a>
             </div>
         </form>
     </section>
 
-    @forelse ($jobs as $job)
-        <article class="card">
-            <div class="job-header">
-                <div>
-                    <h2 class="job-title">
-                        <a href="{{ route('jobs.show', $job->id) }}">{{ $job->judul }}</a>
-                    </h2>
-                    <div>{{ $job->company?->nama ?? 'Perusahaan' }}</div>
-                </div>
-                <div class="badges">
-                    <span class="badge badge-type">
-                        {{ $job->tipe === 'paruh_waktu' ? 'Paruh Waktu' : 'Magang' }}
-                    </span>
-                    <span class="badge {{ $job->status === 'buka' ? 'badge-open' : 'badge-closed' }}">
-                        {{ $job->status === 'buka' ? 'Buka' : 'Tutup' }}
-                    </span>
-                </div>
+    <div class="results-bar">
+        <h2 class="section-heading">Lowongan Terbaru</h2>
+        <span class="results-count">{{ $jobs->count() }} lowongan tersedia</span>
+    </div>
+
+    @if ($jobs->isEmpty())
+        <div class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                </svg>
             </div>
-
-            <div class="meta">
-                <span>Lokasi: {{ $job->lokasi }}</span>
-                <span>Deadline: {{ $job->deadline->format('d M Y H:i') }}</span>
-            </div>
-
-            <p class="description">{{ \Illuminate\Support\Str::limit($job->deskripsi, 180) }}</p>
-
-            <a href="{{ route('jobs.show', $job->id) }}" class="btn btn-secondary">Lihat Detail</a>
-        </article>
-    @empty
-        <div class="card empty-state">
-            <p>Belum ada lowongan yang sesuai dengan filter saat ini.</p>
+            <h3>Belum ketemu lowongan yang cocok nih</h3>
+            <p>Coba ubah kata kunci, pilih lokasi lain, atau reset filter untuk melihat semua peluang yang masih buka.</p>
+            <a href="{{ route('jobs.index') }}" class="btn btn-primary">Lihat Semua Lowongan</a>
         </div>
-    @endforelse
+    @else
+        <div class="jobs-grid">
+            @foreach ($jobs as $job)
+                <article class="job-card">
+                    <div class="job-card-top">
+                        <div class="company-avatar" aria-hidden="true">
+                            {{ strtoupper(mb_substr($job->company?->nama ?? 'K', 0, 1)) }}
+                        </div>
+                        <div class="badges">
+                            <span class="badge {{ $job->tipe === 'paruh_waktu' ? 'badge-parttime' : 'badge-intern' }}">
+                                {{ $job->tipe === 'paruh_waktu' ? 'Paruh Waktu' : 'Magang' }}
+                            </span>
+                            <span class="badge {{ $job->status === 'buka' ? 'badge-open' : 'badge-closed' }}">
+                                {{ $job->status === 'buka' ? 'Buka' : 'Tutup' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="job-card-body">
+                        <h3 class="job-title">
+                            <a href="{{ route('jobs.show', $job->id) }}">{{ $job->judul }}</a>
+                        </h3>
+                        <p class="company-name">{{ $job->company?->nama ?? 'Perusahaan' }}</p>
+
+                        <div class="meta">
+                            <span class="meta-item">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                                    <circle cx="12" cy="10" r="3"></circle>
+                                </svg>
+                                {{ $job->lokasi }}
+                            </span>
+                            <span class="meta-item">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
+                                    <line x1="16" x2="16" y1="2" y2="6"></line>
+                                    <line x1="8" x2="8" y1="2" y2="6"></line>
+                                    <line x1="3" x2="21" y1="10" y2="10"></line>
+                                </svg>
+                                Deadline {{ $job->deadline->format('d M Y') }}
+                            </span>
+                        </div>
+
+                        <p class="description">{{ \Illuminate\Support\Str::limit($job->deskripsi, 130) }}</p>
+                    </div>
+
+                    <div class="job-card-footer">
+                        <a href="{{ route('jobs.show', $job->id) }}" class="btn btn-outline">Lihat Detail &rarr;</a>
+                    </div>
+                </article>
+            @endforeach
+        </div>
+    @endif
 @endsection
