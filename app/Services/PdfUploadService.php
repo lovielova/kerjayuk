@@ -7,7 +7,7 @@ use Illuminate\Http\UploadedFile;
 
 class PdfUploadService
 {
-    public const MAX_BYTES = 20480 * 1024;
+    public const MAX_BYTES = 2048 * 1024;
 
     public const ALLOWED_PDF_MIMES = [
         'application/pdf',
