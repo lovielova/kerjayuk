@@ -27,6 +27,8 @@ class Job extends Model
         'tipe',
         'deadline',
         'status',
+        'is_hidden',
+        'moderation_reason',
     ];
 
     /**
@@ -36,6 +38,7 @@ class Job extends Model
     {
         return [
             'deadline' => 'datetime',
+            'is_hidden' => 'boolean',
         ];
     }
 
@@ -63,6 +66,46 @@ class Job extends Model
     public function isClosed(): bool
     {
         return $this->status === 'tutup';
+    }
+
+    /**
+     * Determine whether an open job will close within the next 3 days.
+     */
+    public function isClosingSoon(): bool
+    {
+        return ! $this->isClosed()
+            && $this->deadline !== null
+            && $this->deadline->lte(now()->addDays(3));
+    }
+
+    /**
+     * Scope to jobs visible to the public (not hidden, active owner, verified company).
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->where('is_hidden', false)
+            ->whereHas('company', function (Builder $companyQuery) {
+                $companyQuery->where('verification_status', Company::VERIFICATION_VERIFIED)
+                    ->whereHas('user', fn (Builder $userQuery) => $userQuery->where('is_active', true));
+            });
+    }
+
+    /**
+     * Determine whether a job can be viewed by the given user (or guest).
+     */
+    public function isVisibleTo(?User $user): bool
+    {
+        if ($user && $user->role === 'admin') {
+            return true;
+        }
+
+        if ($user && $user->role === 'perusahaan' && $this->company?->user_id === $user->id) {
+            return true;
+        }
+
+        return ! $this->is_hidden
+            && $this->company?->verification_status === Company::VERIFICATION_VERIFIED
+            && ($this->company?->user?->is_active ?? false);
     }
 
     /**
@@ -106,5 +149,13 @@ class Job extends Model
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
+    }
+
+    /**
+     * Get reports filed against the job.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(JobReport::class)->latest('id');
     }
 }

@@ -3,50 +3,26 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Company;
 use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly AuthService $authService)
+    {
+    }
+
     /**
      * Register a new applicant or company user and issue a Sanctum token.
      */
     public function register(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'nama' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:6'],
-            'role' => ['required', 'in:pelamar,perusahaan'],
-            'company_nama' => ['nullable', 'string', 'max:255'],
-            'deskripsi' => ['nullable', 'string'],
-            'lokasi' => ['nullable', 'string', 'max:255'],
-        ]);
+        $validated = $request->validate($this->authService->registrationRules());
 
-        $user = DB::transaction(function () use ($validated) {
-            $user = User::create([
-                'name' => $validated['nama'],
-                'email' => $validated['email'],
-                'password' => $validated['password'],
-                'role' => $validated['role'],
-            ]);
-
-            if ($validated['role'] === 'perusahaan') {
-                Company::create([
-                    'user_id' => $user->id,
-                    'nama' => $validated['company_nama'] ?? $validated['nama'],
-                    'deskripsi' => $validated['deskripsi'] ?? null,
-                    'lokasi' => $validated['lokasi'] ?? '-',
-                ]);
-            }
-
-            return $user;
-        });
-
+        $user = $this->authService->registerUser($validated);
         $token = $user->createToken('api-token')->plainTextToken;
 
         return response()->json([
@@ -71,6 +47,12 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Email atau password salah.',
             ], 401);
+        }
+
+        if (! $user->is_active) {
+            return response()->json([
+                'message' => 'Akun ini sedang dinonaktifkan.',
+            ], 403);
         }
 
         $token = $user->createToken('api-token')->plainTextToken;

@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -25,6 +26,15 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'is_active',
+        'phone',
+        'kota',
+        'kampus',
+        'jurusan',
+        'tahun_lulus',
+        'bio',
+        'portfolio_url',
+        'linkedin_url',
     ];
 
     /**
@@ -47,7 +57,30 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
+            'tahun_lulus' => 'integer',
         ];
+    }
+
+    /**
+     * Calculate applicant profile completion percentage (0-100).
+     */
+    public function profileCompletionPercentage(): int
+    {
+        $checks = [
+            filled($this->name),
+            filled($this->phone),
+            filled($this->kota),
+            filled($this->kampus),
+            filled($this->jurusan),
+            filled($this->tahun_lulus),
+            filled($this->bio),
+            filled($this->portfolio_url) || filled($this->linkedin_url),
+        ];
+
+        $completed = count(array_filter($checks));
+
+        return (int) round(($completed / count($checks)) * 100);
     }
 
     /**
@@ -64,5 +97,13 @@ class User extends Authenticatable
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
+    }
+
+    /**
+     * Get the jobs bookmarked by the applicant.
+     */
+    public function bookmarkedJobs(): BelongsToMany
+    {
+        return $this->belongsToMany(Job::class, 'job_bookmarks')->withTimestamps();
     }
 }
