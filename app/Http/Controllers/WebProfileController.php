@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CvStorage;
 use App\Exceptions\ApplicationRuleException;
 use App\Models\Company;
 use App\Models\CompanyDocument;
@@ -170,7 +171,9 @@ class WebProfileController extends Controller
 
         foreach (array_merge($cvPaths, $docPaths) as $path) {
             if (is_string($path) && $path !== '' && $path !== 'cv/sample-budi.pdf') {
-                Storage::disk('local')->delete($path);
+                CvStorage::usesAzure() && str_starts_with($path, 'cv/')
+    ? CvStorage::delete($path)
+    : Storage::disk('local')->delete($path);
             }
         }
 

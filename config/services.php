@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'cv' => [
+    'disk' => env('CV_DISK', 'local'),
+    'account' => env('AZURE_STORAGE_ACCOUNT'),
+    'key' => env('AZURE_STORAGE_KEY'),
+    'container' => env('AZURE_STORAGE_CONTAINER', 'cv'),
+    'ttl' => env('CV_SAS_TTL_MINUTES', 15),
+],
+
 ];
