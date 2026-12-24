@@ -58,7 +58,9 @@ class PdfUploadService
             );
         }
 
-        $path = $file->store($directory, 'local');
+        $path = $directory === 'cv'
+    ? CvStorage::put($file)
+    : $file->store($directory, 'local');
         if (! is_string($path) || $path === '') {
             throw new ApplicationRuleException("Gagal menyimpan {$label} ke penyimpanan.", 500);
         }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CvStorage;
 use App\Exceptions\ApplicationRuleException;
 use App\Models\Application;
 use App\Services\ApplicationService;
@@ -81,12 +82,18 @@ class WebApplicationController extends Controller
     /**
      * Download CV file for authorized applicant or owning company.
      */
-    public function downloadCv(Request $request, int|string $id): StreamedResponse
+        public function downloadCv(Request $request, int|string $id): StreamedResponse|RedirectResponse
     {
         $application = Application::with('job.company')->findOrFail($id);
 
         if (! $this->applicationService->canAccessCv($request->user(), $application)) {
             abort(403, 'Anda tidak berhak mengunduh CV ini.');
+        }
+
+        if (CvStorage::usesAzure()) {
+            abort_unless(CvStorage::exists($application->path_cv), 404, 'File CV tidak ditemukan.');
+
+            return redirect()->away(CvStorage::temporaryUrl($application->path_cv));
         }
 
         if (! Storage::disk('local')->exists($application->path_cv)) {
