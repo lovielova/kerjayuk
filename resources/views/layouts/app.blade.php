@@ -92,7 +92,7 @@
             <p class="footer-brand">
                 <span aria-hidden="true">&#10022;</span> KerjaYuk
             </p>
-                        <p class="footer-copy">&copy; {{ date('Y') }} KerjaYuk &middot; Portal magang &amp; kerja paruh waktu untuk mahasiswa Indonesia. v1.1</p>
+                        <p class="footer-copy">&copy; {{ date('Y') }} KerjaYuk &middot; Portal magang &amp; kerja paruh waktu untuk mahasiswa Indonesia. v1.2</p>
         </div>
     </footer>
 </body>
